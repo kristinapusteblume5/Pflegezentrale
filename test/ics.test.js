@@ -47,7 +47,7 @@ test('ICS: Besichtigung mit Objekt, Adresse und Begleitung; Termin ohne Kontakt'
   const flat = ics.replace(/\r\n /g, '');
   assert.match(flat, /SUMMARY:Besichtigung \(Demenz-WG Beispielweg\)/);
   assert.match(flat, /LOCATION:Beispielweg 1\\, Nürnberg/);
-  assert.match(flat, /DESCRIPTION:Besichtigung Demenzwohnen\\nDemenz-WG Beispielweg · Beispielweg 1\\, Nürnberg\\nBegleitung: Kristina organisiert/);
+  assert.match(flat, /DESCRIPTION:Besichtigung Wohnen Papa\\nDemenz-WG Beispielweg · Beispielweg 1\\, Nürnberg\\nBegleitung: Kristina organisiert/);
   const u = calendar([{ id: 'p4', rev: '1', updated: NOW, data: { art: 'immo', what: 'Übergabe', date: '2026-12-02', time: '', link: { k: 'unit', id: 'u1' }, hin: 'offen' } }], contacts, NOW, 'x', { homes: [], units: [{ id: 'u1', data: { n: 'Wohnung 3' } }] });
   assert.match(u.replace(/\r\n /g, ''), /SUMMARY:Übergabe \(Wohnung 3\)/); assert.doesNotMatch(u, /LOCATION/);
   assert.match(u.replace(/\r\n /g, ''), /Begleitung: noch nicht geklärt/);

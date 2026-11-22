@@ -52,7 +52,7 @@ function event(a, byId, objs, meta, now) {
   }
   const desc = [];
   if (a.note) desc.push(a.note);
-  const ART = { wohnen: 'Besichtigung Demenzwohnen', immo: 'Immobilie' };
+  const ART = { wohnen: 'Besichtigung Wohnen Papa', immo: 'Immobilie' };
   if (ART[a.art]) desc.push(ART[a.art]);
   if (tgt) desc.push(`${tgt.n}${tgt.adr ? ' · ' + tgt.adr : ''}`);
   const hin = a.hin === 'offen' ? 'Begleitung: noch nicht geklärt'

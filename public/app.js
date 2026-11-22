@@ -30,6 +30,7 @@ const ICN={
  lock:'<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/>',
  car:'<path d="M4.5 16.5v2.5h3v-2.5M16.5 16.5V19h3v-2.5M3.5 16.5h17v-4l-1.8-4.4A2 2 0 0016.9 7H7.1a2 2 0 00-1.8 1.1L3.5 12.5v4z"/><path d="M6.5 14h1M16.5 14h1"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+ share:'<path d="M12 15.5V3.5M8.3 7.2L12 3.5l3.7 3.7M5 12.5V19a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 19v-6.5"/>',
  wrench:'<path d="M20.3 4.6a4.6 4.6 0 01-5.9 5.9l-7.8 7.8a2.2 2.2 0 11-3.1-3.1l7.8-7.8a4.6 4.6 0 015.9-5.9l-2.9 2.9 1.5 2.1 2.1 1.5 2.4-3.4z"/>'
 };
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICN[n]||''}</svg>`;
@@ -38,11 +39,14 @@ const day=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);re
 const fmt=d=>new Date(d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const ST=['Offen','In Bearbeitung','Wartet auf Rückmeldung','Erledigt'],SS=['Offen','In Arbeit','Wartet','Erledigt'],TH=['Immobilie','Wohnen Papa','Gesundheit','Weitere'],WHO=()=>[...PE,'Beide'],PE=[];
-const CL=['Ärzte','Organisatorisch','Demenzwohnen','Immobilie Nürnberg','Mieter','Handwerker'],HSTAT=['Idee','Angefragt','Besichtigung geplant','Besichtigt','Warteliste','Zusage','Absage','Entschieden dagegen'],HART=['Demenz-WG','Pflegeheim','Betreutes Wohnen','Wohnung','Sonstiges'];
+const CL=['Ärzte','Organisatorisch','Wohnen Papa','Immobilie Nürnberg','Mieter','Handwerker'],HSTAT=['Idee','Angefragt','Besichtigung geplant','Besichtigt','Warteliste','Zusage','Absage','Entschieden dagegen'],HART=['Demenz-WG','Pflegeheim','Betreutes Wohnen','Wohnung','Sonstiges'];
 const PHOTO='/api/photo';
+let PHOTO_POS='50% 28%',PHOTO_REV='0',photoNew=null,pherr='',phBusy=false,phDirty=false,phNat=null,phMeasured='';
 let showNewA=false,openA=null,aTab='next',aFilt='alle',apf=null,aerr='';
-let user=null,tab='aufgaben',tp='alle',tth='alle',showNew=false,showNewK=false,showDone=false,showArch=false,openT=null,kcl='alle',kq='',setTab='mail',tplSel='t1',dTab=null,del=null,kerr='',homeOpen=null,unitOpen=null,wTab='obj',iTab='over',showNewH=false,showNewU=false,newTaskFor=null,openK=null;
+let user=null,tab='aufgaben',tp='alle',tth='alle',showNew=false,showNewK=false,showDone=false,showArch=false,openT=null,kcl='alle',kq='',setTab='mail',tplSel='t1',dTab=null,del=null,kerr='',homeOpen=null,unitOpen=null,wTab='obj',iTab='over',showNewH=false,showNewU=false,newTaskFor=null,openK=null,kInline=false,kDef=null;
 const tel=t=>'tel:'+t.replace(/\s/g,'');
+// Kontakte aus der Zeit vor der Umbenennung tragen noch die alte Kategorie
+const clOf=c=>c.cl==='Demenzwohnen'?'Wohnen Papa':c.cl;
 let tasks=[],contacts=[],appts=[],tpls=[],drafts=[],logs=[],homes=[],units=[];
 let trip={id:'trip',from:iso(day(30)),to:iso(day(37)),grund:''};
 let prop={id:'prop',notes:[]};
@@ -72,7 +76,7 @@ const h2=(t,n)=>`<h2>${t}${n===undefined?'':` <span class="n">(${n})</span>`}</h
 const empty=(t,s)=>`<div class="empty"><b>${t}</b>${s}</div>`;
 const listOf=(a,fb)=>a.length?`<div class="list">${a.join('')}</div>`:fb;
 const sheet=(title,body,foot)=>`<div class="shbg" data-closesheet="1"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shh"><b>${esc(title)}</b><button class="ic" data-closesheet="1" aria-label="Schließen">${ic('x')}</button></div><div class="shb">${body}</div><div class="shf">${foot}</div></div>`;
-function closeSheets(){showNew=showNewK=showNewA=showNewH=showNewU=false;openA=null;newTaskFor=null;aerr='';kerr='';apf=null;del=null}
+function closeSheets(){showNew=showNewK=showNewA=showNewH=showNewU=false;openA=null;kInline=false;kDef=null;newTaskFor=null;aerr='';kerr='';apf=null;del=null}
 let toastT=null,pendingToast=false;
 function toast(m){const e=$('#toast');if(!e)return;e.innerHTML=ic('check')+esc(m);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2200)}
 
@@ -93,7 +97,7 @@ const dueRem=()=>upcoming().filter(x=>x.a.rem>0&&dayDiff(x.occ)<=x.a.rem);
 const apfNew=()=>({art:'arzt',arzt:'',what:'',date:iso(day(14)),time:'09:00',rep:'none',n:'6',u:'m',rem:'7',note:'',hin:'offen',link:''});
 const apfFrom=a=>({art:artOf(a),arzt:a.arzt||'',what:a.what,date:a.date,time:a.time||'',rep:repKey(a.rep),n:a.rep?String(a.rep.n):'6',u:a.rep?a.rep.u:'m',rem:String(a.rem||0),note:a.note||'',hin:a.hin||'offen',link:a.link?a.link.k+':'+a.link.id:''});
 function readForm(){const f=Object.assign({},apf||apfNew());['art','arzt','what','date','time','rep','n','u','rem','note','hin','link'].forEach(k=>{const e=$('#ap_'+k);if(e)f[k]=e.value});apf=f;return f}
-const ART=[['arzt','Arzt','cross','Arzt'],['wohnen','Besichtigung Demenzwohnen','home','Demenzwohnen'],['immo','Immobilie (Besichtigung, Handwerker, Mieter)','build','Immobilie'],['sonst','Sonstiges','pin','Sonstiges']];
+const ART=[['arzt','Arzt','cross','Arzt'],['wohnen','Wohnen Papa (Besichtigung)','home','Wohnen Papa'],['immo','Immobilie (Besichtigung, Handwerker, Mieter)','build','Immobilie'],['sonst','Sonstiges','pin','Sonstiges']];
 const artOf=a=>a.art||'arzt',artRow=k=>ART.find(x=>x[0]===k)||ART[0],artLabel=k=>artRow(k)[1],artIcon=k=>artRow(k)[2],artShort=k=>artRow(k)[3];
 const needsHin=a=>['arzt','wohnen'].includes(artOf(a));
 const HIN_KEYS=()=>['offen','pflege',...PE.map(p=>'p:'+p),'ok','kein'];
@@ -103,13 +107,13 @@ const hinLabel=v=>{v=v||'offen';
   :v.startsWith('p:')?v.slice(2)+' organisiert':'Transport offen'};
 const hinOpts=hv=>{const k=HIN_KEYS();if(!k.includes(hv))k.push(hv);
  return k.map(x=>`<option value="${x}" ${x===hv?'selected':''}>${esc(hinLabel(x))}</option>`).join('')};
-const CATS_FOR={arzt:['Ärzte'],wohnen:['Demenzwohnen'],immo:['Immobilie Nürnberg','Handwerker','Mieter'],sonst:CL};
-const contactsForArt=(art,sel)=>contacts.filter(c=>(CATS_FOR[art]||CL).includes(c.cl)||c.id===sel);
+const CATS_FOR={arzt:['Ärzte'],wohnen:['Wohnen Papa'],immo:['Immobilie Nürnberg','Handwerker','Mieter'],sonst:CL};
+const contactsForArt=(art,sel)=>contacts.filter(c=>(CATS_FOR[art]||CL).includes(clOf(c))||c.id===sel);
 function apFields(f){const docs=contactsForArt(f.art,f.arzt);
  const lk=f.art==='wohnen'?`<label for="ap_link">Wohnobjekt (optional)</label><select id="ap_link"><option value="">– keins –</option>${homes.slice().sort(byName).map(h=>`<option value="home:${h.id}" ${f.link==='home:'+h.id?'selected':''}>${esc(h.n)}</option>`).join('')}</select>`
   :f.art==='immo'?`<label for="ap_link">Nutzer / Wohnung (optional)</label><select id="ap_link"><option value="">– keine –</option>${units.slice().sort(byName).map(u=>`<option value="unit:${u.id}" ${f.link==='unit:'+u.id?'selected':''}>${esc(u.n)}</option>`).join('')}</select>`:'';
  return `<label for="ap_art">Art des Termins</label><select id="ap_art">${ART.map(([k,l])=>`<option value="${k}" ${k===f.art?'selected':''}>${esc(l)}</option>`).join('')}</select>
- <label for="ap_arzt">${f.art==='arzt'?'Arzt (Kontakt)':'Kontakt (optional)'}</label><div class="row" style="flex-wrap:nowrap"><select id="ap_arzt"><option value="">${f.art==='arzt'?'– bitte wählen –':'– keiner –'}</option>${CL.map(cl=>{const x=docs.filter(c=>c.cl===cl).sort(byName);return x.length?`<optgroup label="${cl}">${x.map(c=>`<option value="${c.id}" ${c.id===f.arzt?'selected':''}>${esc(c.n)} · ${esc(c.r)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="s" data-goarzt="1" style="white-space:nowrap">${ic('plus')}Kontakt</button></div>
+ <label for="ap_arzt">${f.art==='arzt'?'Arzt (Kontakt)':'Kontakt (optional)'}</label><div class="row" style="flex-wrap:nowrap"><select id="ap_arzt"><option value="">${f.art==='arzt'?'– bitte wählen –':'– keiner –'}</option>${CL.map(cl=>{const x=docs.filter(c=>clOf(c)===cl).sort(byName);return x.length?`<optgroup label="${cl}">${x.map(c=>`<option value="${c.id}" ${c.id===f.arzt?'selected':''}>${esc(c.n)} · ${esc(c.r)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="s" data-goarzt="1" style="white-space:nowrap">${ic('plus')}Kontakt</button></div>
  ${lk}
  <label for="ap_what">Anlass</label><input id="ap_what" value="${esc(f.what)}" placeholder="${f.art==='arzt'?'z. B. Kontrolle, Check-up':f.art==='wohnen'?'z. B. Besichtigung, Probewohnen':'z. B. Besichtigung, Übergabe'}">
  <div class="fg"><div><label for="ap_date">Datum</label><input id="ap_date" type="date" value="${f.date}"></div><div><label for="ap_time">Uhrzeit</label><input id="ap_time" type="time" value="${f.time}"></div></div>
@@ -175,8 +179,8 @@ function vTermine(){const today=day(0);
 /* ---------- Verknüpfungen, Notizen, Aufgabenblöcke ---------- */
 const HC={'Zusage':'ok','Absage':'er','Entschieden dagegen':'er','Besichtigung geplant':'ac','Besichtigt':'ac','Warteliste':'wa'};
 const HCOL={'Zusage':'c2','Absage':'c4','Entschieden dagegen':'c4','Besichtigung geplant':'c0','Besichtigt':'c0','Warteliste':'c0'};
-const KCOL={'Ärzte':'c2','Organisatorisch':'c3','Demenzwohnen':'c1','Immobilie Nürnberg':'c0','Mieter':'c0','Handwerker':'c4'};
-const KICN={'Ärzte':'cross','Organisatorisch':'note','Demenzwohnen':'home','Immobilie Nürnberg':'build','Mieter':'user','Handwerker':'wrench'};
+const KCOL={'Ärzte':'c2','Organisatorisch':'c3','Wohnen Papa':'c1','Immobilie Nürnberg':'c0','Mieter':'c0','Handwerker':'c4'};
+const KICN={'Ärzte':'cross','Organisatorisch':'note','Wohnen Papa':'home','Immobilie Nürnberg':'build','Mieter':'user','Handwerker':'wrench'};
 const ini=(t,col)=>`<span class="ini ${col}">${esc((t||'?').trim()[0]||'?').toUpperCase()}</span>`;
 const iconBadge=(name,col)=>`<span class="ini ${col}">${ic(name)}</span>`;
 const hb=st=>`<span class="badge ${HC[st]||''}">${esc(st)}</span>`;
@@ -195,7 +199,7 @@ function notesBlock(o,key,ph){const l=o.notes||[];
  `<div class="card"><textarea id="nn_t" style="min-height:84px" placeholder="${esc(ph)}" aria-label="Neue Notiz"></textarea><button class="p s" data-addnote="${key}" style="margin-top:10px">Eintrag speichern</button></div>`}
 function contactBlock(o,key){const ids=o.contacts||[],items=ids.map(i=>contacts.find(c=>c.id===i)).filter(Boolean);
  return h2('Kontakte',items.length)+listOf(items.map(c=>`<div class="card row sp" style="flex-wrap:nowrap"><div style="min-width:0"><b>${esc(c.n)}</b><div class="mu">${esc(c.r)}</div></div><div class="row" style="gap:2px;flex-wrap:nowrap">${call(c)}<button class="ic" data-unlink="${key}|${c.id}" aria-label="Verknüpfung zu ${esc(c.n)} entfernen">${ic('x')}</button></div></div>`),empty('Noch keine verknüpft','Unten einen Kontakt auswählen und verknüpfen.'))+
- `<div class="row" style="flex-wrap:nowrap;margin-top:8px"><select id="lk_sel" aria-label="Kontakt verknüpfen"><option value="">Kontakt verknüpfen …</option>${CL.map(cl=>{const x=contacts.filter(c=>c.cl===cl&&!ids.includes(c.id)).sort(byName);return x.length?`<optgroup label="${cl}">${x.map(c=>`<option value="${c.id}">${esc(c.n)} · ${esc(c.r)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="s" data-link="${key}">${ic('link')}Verknüpfen</button></div>`}
+ `<div class="row" style="flex-wrap:nowrap;margin-top:8px"><select id="lk_sel" aria-label="Kontakt verknüpfen"><option value="">Kontakt verknüpfen …</option>${CL.map(cl=>{const x=contacts.filter(c=>clOf(c)===cl&&!ids.includes(c.id)).sort(byName);return x.length?`<optgroup label="${cl}">${x.map(c=>`<option value="${c.id}">${esc(c.n)} · ${esc(c.r)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="s" data-link="${key}">${ic('link')}Verknüpfen</button></div>`}
 function taskBlock(k,id,th,list){const key=`${k}:${id}:${th}`,ts=list||tasksFor(k,id);
  return `<div class="row sp">${h2('Aufgaben',ts.filter(t=>t.st!==3).length+' offen')}<button class="s" data-nt="${key}">${newTaskFor===key?'Abbrechen':ic('plus')+'Aufgabe'}</button></div>${newTaskFor===key?`<div class="card"><input id="nt2" placeholder="Was ist zu tun?" aria-label="Aufgabe"><div class="row" style="margin-top:10px;flex-wrap:nowrap"><select id="nt2w" aria-label="Zuständig">${opts(WHO(),user)}</select><button class="p s" data-addt2="${key}">Anlegen</button></div></div>`:''}${ts.length?ts.map(trow).join(''):empty('Keine Aufgaben','Was hier offen ist, taucht auch in der Aufgabenliste auf.')}`}
 
@@ -213,7 +217,11 @@ function trow(t){const o=openT===t.id;
  return h+'</div>'}
 
 /* ---------- Aufgaben (Startbildschirm) ---------- */
-function hero(){return `<div class="hero" role="img" aria-label="Foto von ${esc(CARE)}" style="background-color:#2b2824;background-image:linear-gradient(180deg,rgba(0,0,0,0) 38%,rgba(0,0,0,.74)),url(${PHOTO})"><div><div class="hn">${esc(CARE)}</div><div class="hs">Alles für den Papa, alles für den Club.</div></div></div>`}
+const heroBg=(src,pos)=>`background-color:#2b2824;background-image:linear-gradient(180deg,rgba(0,0,0,0) 38%,rgba(0,0,0,.74)),url(${src});background-position:${pos}`;
+const photoSrc=()=>photoNew||`${PHOTO}?v=${PHOTO_REV}`;
+// Wie weit das Bild über den Rahmen hinausragt, entscheidet darüber, wie weit ein Zug es bewegt
+function measurePhoto(src){if(phMeasured===src)return;phMeasured=src;const i=new Image();i.onload=()=>{phNat={w:i.naturalWidth,h:i.naturalHeight}};i.onerror=()=>{phNat=null};i.src=src}
+function hero(){return `<div class="hero" role="img" aria-label="Foto von ${esc(CARE)}" style="${heroBg(`${PHOTO}?v=${PHOTO_REV}`,PHOTO_POS)}"><div><div class="hn">${esc(CARE)}</div><div class="hs">Alles für den Papa, alles für den Club.</div></div><button class="ic hed" data-tab="settings" data-set="foto" aria-label="Foto ändern">${ic('pen')}</button></div>`}
 function vTasks(){const base=tasks.filter(t=>!t.arch&&(tp==='alle'||t.who===tp||t.who==='Beide')),cnt=h=>base.filter(t=>t.st!==3&&(h==='alle'||t.th===h)).length;
  const list=base.filter(t=>tth==='alle'||t.th===tth),arch=tasks.filter(t=>t.arch);
  const form=showNew?sheet('Neue Aufgabe',`<label for="nt">Titel</label><input id="nt" placeholder="Was ist zu tun?">
@@ -230,25 +238,40 @@ function vTasks(){const base=tasks.filter(t=>!t.arch&&(tp==='alle'||t.who===tp||
  ${arch.length?`<div class="row sp">${h2('Archiv',arch.length)}<button class="s gh" data-sa="1">${showArch?'Ausblenden':'Anzeigen'}</button></div>`:''}${showArch?listOf(arch.map(t=>`<div class="card row sp"><div style="min-width:0"><b>${esc(t.t)}</b><div class="mu">${t.th}</div></div><button class="s" data-unarch="${t.id}">Wiederherstellen</button></div>`),''):''}`}
 
 /* ---------- Kontakte ---------- */
-function vContacts(){
- const form=showNewK?sheet('Neuer Kontakt',`<label for="nk_n">Name</label><input id="nk_n">
+function kSheet(){if(!showNewK)return '';
+ return sheet('Neuer Kontakt',`<label for="nk_n">Name</label><input id="nk_n">
  <label for="nk_r">Funktion</label><input id="nk_r" placeholder="z. B. Hausarzt, Hausmeister, Mieter Wohnung 3">
- <label for="nk_cl">Kategorie</label><select id="nk_cl">${opts(CL,kcl==='alle'?CL[0]:kcl)}</select>
- <div class="fg"><div><label for="nk_t">Telefon</label><input id="nk_t" type="tel"></div><div><label for="nk_m">E-Mail (optional)</label><input id="nk_m" type="email"></div></div>
+ <label for="nk_cl">Kategorie</label><select id="nk_cl">${opts(CL,kDef||(kcl==='alle'?CL[0]:kcl))}</select>
+ <label for="nk_t">Telefon</label><input id="nk_t" type="tel">
+ <label for="nk_m">E-Mail (optional)</label><input id="nk_m" type="email" placeholder="name@beispiel.de">
  <label for="nk_note">Notiz (optional)</label><input id="nk_note" placeholder="z. B. nur vormittags erreichbar">
- <div class="err mu" style="margin-top:10px">${esc(kerr)}</div>`,`<button class="p" data-addk="1">Kontakt speichern</button>`):'';
- return `${form}<div class="srch">${ic('search')}<input id="kq" type="search" placeholder="Name, Funktion oder Notiz" value="${esc(kq)}" aria-label="Kontakte suchen"></div>
+ ${kInline?'<div class="mu" style="margin-top:10px">Der Kontakt wird nach dem Speichern gleich in den Termin eingetragen.</div>':''}
+ <div class="err mu" style="margin-top:10px">${esc(kerr)}</div>`,`<button class="p" data-addk="1">Kontakt speichern</button>`)}
+
+function vcard(c){return ['BEGIN:VCARD','VERSION:3.0',`FN:${c.n}`,c.r&&c.r!=='–'?`TITLE:${c.r}`:'',c.t?`TEL;TYPE=voice:${c.t}`:'',c.m?`EMAIL:${c.m}`:'',c.note?`NOTE:${c.note}`:'',`CATEGORIES:${clOf(c)}`,'END:VCARD'].filter(Boolean).join('\r\n')}
+async function shareContact(c){const text=[c.n,c.r&&c.r!=='–'?c.r:'',c.t,c.m,c.note].filter(Boolean).join('\n');
+ const copy=async()=>{try{await navigator.clipboard.writeText(text);toast('Kontakt kopiert')}catch(_){toast('Teilen geht auf diesem Gerät nicht')}};
+ try{
+  const f=new File([vcard(c)],(c.n.replace(/[^\p{L}\d]+/gu,'-')||'kontakt')+'.vcf',{type:'text/vcard'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))return void await navigator.share({files:[f],title:c.n});
+  if(navigator.share)return void await navigator.share({title:c.n,text});
+  await copy();
+ }catch(e){if(e&&e.name==='AbortError')return;await copy()}}
+
+function vContacts(){
+ return `<div class="srch">${ic('search')}<input id="kq" type="search" placeholder="Name, Funktion oder Notiz" value="${esc(kq)}" aria-label="Kontakte suchen"></div>
  ${tabs(['alle',...CL].map(x=>[x,x==='alle'?'Alle':x]),kcl,'kc')}<div id="cl"></div>`}
 function kList(){const q=kq.trim().toLowerCase();
- const f=contacts.filter(c=>(kcl==='alle'||c.cl===kcl)&&(!q||(c.n+' '+c.r+' '+c.cl+' '+(c.note||'')).toLowerCase().includes(q))).sort(byName);
+ const f=contacts.filter(c=>(kcl==='alle'||clOf(c)===kcl)&&(!q||(c.n+' '+c.r+' '+clOf(c)+' '+(c.m||'')+' '+(c.note||'')).toLowerCase().includes(q))).sort(byName);
  const card=c=>{const ua=appts.filter(a=>a.arzt===c.id).length,ln=[...units,...homes].filter(o=>(o.contacts||[]).includes(c.id)).length,used=c.m?tpls.filter(t=>t.to===c.n).map(t=>t.n):[];
-  const ed=openK===c.id?`<div class="ed"><label for="ek_n">Name</label><input id="ek_n" value="${esc(c.n)}"><label for="ek_r">Funktion</label><input id="ek_r" value="${esc(c.r)}"><label for="ek_cl">Kategorie</label><select id="ek_cl">${opts(CL,c.cl)}</select>
-  <div class="fg"><div><label for="ek_t">Telefon</label><input id="ek_t" type="tel" value="${esc(c.t)}"></div><div><label for="ek_m">E-Mail</label><input id="ek_m" type="email" value="${esc(c.m||'')}"></div></div>
+  const ed=openK===c.id?`<div class="ed"><label for="ek_n">Name</label><input id="ek_n" value="${esc(c.n)}"><label for="ek_r">Funktion</label><input id="ek_r" value="${esc(c.r)}"><label for="ek_cl">Kategorie</label><select id="ek_cl">${opts(CL,clOf(c))}</select>
+  <label for="ek_t">Telefon</label><input id="ek_t" type="tel" value="${esc(c.t)}">
+  <label for="ek_m">E-Mail</label><input id="ek_m" type="email" value="${esc(c.m||'')}" placeholder="name@beispiel.de">
   <label for="ek_note">Notiz</label><textarea id="ek_note" style="min-height:76px">${esc(c.note||'')}</textarea>
   <div class="row" style="margin-top:14px"><button class="p s" data-ksave="${c.id}">Speichern</button></div><div class="err mu">${esc(kerr)}</div></div>`:'';
-  return `<div class="card tk" data-openk="${c.id}"><div class="row sp" style="flex-wrap:nowrap;gap:10px;align-items:flex-start">${iconBadge(KICN[c.cl]||'note',KCOL[c.cl]||'c3')}<div style="min-width:0;flex:1"><b>${esc(c.n)}</b><div class="mu">${esc(c.r)}</div>${c.note?`<div class="mu row" style="margin-top:3px;gap:5px;flex-wrap:nowrap"><span style="display:flex;flex:none">${ic('note')}</span>${esc(c.note)}</div>`:''}</div><span style="white-space:nowrap"><button class="ic" data-edk="${c.id}" aria-label="${esc(c.n)} bearbeiten">${ic('pen')}</button><button class="ic" data-del="c:${c.id}" aria-label="${esc(c.n)} löschen">${ic('trash')}</button></span></div>
-  ${del==='c:'+c.id?confirmBox(`Kontakt „${esc(c.n)}“ wirklich löschen?${used.length?` Er ist noch Empfänger der Vorlage ${esc(used.join(', '))}.`:''}${ua?` Er ist noch in ${ua} Termin(en) eingetragen.`:''}${ln?` Er ist noch mit ${ln} Eintrag/Einträgen (Nutzer, Wohnobjekte) verknüpft.`:''}`):`<div class="row" style="margin-top:10px">${call(c)}${c.m?`<a class="call alt" href="mailto:${esc(c.m)}">${ic('mail')}E-Mail</a>`:''}</div>`}${ed}</div>`};
- $('#cl').innerHTML=CL.map(cl=>{const x=f.filter(c=>c.cl===cl);return x.length?h2(`<span class="dot ${KCOL[cl]||'c3'}"></span>${esc(cl)}`,x.length)+listOf(x.map(card),''):''}).join('')||empty('Keine Kontakte gefunden',q?'Andere Schreibweise versuchen oder oben „Kontakt“ anlegen.':'Mit „Kontakt“ oben Ärzte, Handwerker und Mieter anlegen.')}
+  return `<div class="card tk" data-openk="${c.id}"><div class="row sp" style="flex-wrap:nowrap;gap:10px;align-items:flex-start">${iconBadge(KICN[clOf(c)]||'note',KCOL[clOf(c)]||'c3')}<div style="min-width:0;flex:1"><b>${esc(c.n)}</b><div class="mu">${esc(c.r)}</div>${c.note?`<div class="mu row" style="margin-top:3px;gap:5px;flex-wrap:nowrap"><span style="display:flex;flex:none">${ic('note')}</span>${esc(c.note)}</div>`:''}</div><span style="white-space:nowrap"><button class="ic" data-share="${c.id}" aria-label="${esc(c.n)} teilen">${ic('share')}</button><button class="ic" data-edk="${c.id}" aria-label="${esc(c.n)} bearbeiten">${ic('pen')}</button><button class="ic" data-del="c:${c.id}" aria-label="${esc(c.n)} löschen">${ic('trash')}</button></span></div>
+  ${del==='c:'+c.id?confirmBox(`Kontakt „${esc(c.n)}“ wirklich löschen?${used.length?` Er ist noch Empfänger der Vorlage ${esc(used.join(', '))}.`:''}${ua?` Er ist noch in ${ua} Termin(en) eingetragen.`:''}${ln?` Er ist noch mit ${ln} Eintrag/Einträgen (Nutzer, Wohnobjekte) verknüpft.`:''}`):`<div class="row" style="margin-top:10px">${call(c)}${c.m?`<a class="call alt mail" href="mailto:${esc(c.m)}">${ic('mail')}${esc(c.m)}</a>`:''}</div>`}${ed}</div>`};
+ $('#cl').innerHTML=CL.map(cl=>{const x=f.filter(c=>clOf(c)===cl);return x.length?h2(`<span class="dot ${KCOL[cl]||'c3'}"></span>${esc(cl)}`,x.length)+listOf(x.map(card),''):''}).join('')||empty('Keine Kontakte gefunden',q?'Andere Schreibweise versuchen oder oben „Kontakt“ anlegen.':'Mit „Kontakt“ oben Ärzte, Handwerker und Mieter anlegen.')}
 
 /* ---------- Urlaub ---------- */
 function draftsUI(){if(!drafts.length)return empty('Keine Entwürfe','Welche E-Mails hier erscheinen, legst du in den Einstellungen unter E-Mail-Entwürfe fest.');
@@ -265,7 +288,7 @@ function vTrip(){const n=days();
  ${draftsUI()}
  <div class="mu" style="margin-top:10px">Es wird nichts versendet. „Gesendet“ markiert ihr selbst.</div>`}
 
-/* ---------- Demenzwohnen ---------- */
+/* ---------- Wohnen Papa ---------- */
 function vWohnen(){
  if(homeOpen){const h=homes.find(x=>x.id===homeOpen);if(h)return vHome(h);homeOpen=null}
  const nav=tabs([['obj','Objekte'],['stand','Aktueller Stand']],wTab,'wt');
@@ -304,7 +327,7 @@ function vImmo(){
  <label for="nu_nutzer">Nutzer / Mieter</label><input id="nu_nutzer">
  <div class="err mu" style="margin-top:10px">${esc(kerr)}</div>`,`<button class="p" data-addu="1">Nutzer anlegen</button>`):'';
  let b='';
- if(iTab==='over'){const open=tasks.filter(t=>!t.arch&&t.th==='Immobilie'&&t.st!==3),auto=contacts.filter(c=>c.cl==='Immobilie Nürnberg'||c.cl==='Handwerker').sort(byName);
+ if(iTab==='over'){const open=tasks.filter(t=>!t.arch&&t.th==='Immobilie'&&t.st!==3),auto=contacts.filter(c=>['Immobilie Nürnberg','Handwerker'].includes(clOf(c))).sort(byName);
   b=`<div class="row" style="gap:10px;flex-wrap:nowrap"><div class="blk c0" style="flex:1;margin:10px 0"><div class="num">${units.length}</div><div class="mu">${units.length===1?'Nutzer':'Nutzer insgesamt'}</div></div><div class="blk ${open.length?'c4':'c2'}" style="flex:1;margin:10px 0"><div class="num">${open.length}</div><div class="mu">${open.length===1?'offene Aufgabe':'offene Aufgaben'}</div></div></div>
   ${taskBlock('prop','prop','Immobilie',tasks.filter(t=>!t.arch&&t.th==='Immobilie'))}
   ${h2('Kontakte zur Immobilie',auto.length)}${listOf(auto.map(c=>`<div class="card row sp" style="flex-wrap:nowrap"><div style="min-width:0"><b>${esc(c.n)}</b><div class="mu">${esc(c.cl)} · ${esc(c.r)}</div></div>${call(c)}</div>`),empty('Noch keine Kontakte','Lege sie unter Kontakte mit der Kategorie „Immobilie Nürnberg“ oder „Handwerker“ an — sie erscheinen dann hier.'))}
@@ -323,12 +346,22 @@ function vUnit(u){const key='unit:'+u.id;
  ${contactBlock(u,key)}${apptBlock('unit',u.id)}${taskBlock('unit',u.id,'Immobilie')}${notesBlock(u,key,'z. B. Schlüsselübergabe, Mängel, Absprachen')}`}
 
 /* ---------- Einstellungen ---------- */
-function vSet(){const head=tabs([['mail','E-Mail-Entwürfe'],['kal','Kalender'],['konto','Person'],['prot','Protokoll']],setTab,'sett');
+function vSet(){const head=tabs([['mail','E-Mail-Entwürfe'],['kal','Kalender'],['foto','Foto'],['konto','Person'],['prot','Protokoll']],setTab,'sett');
  if(setTab==='kal'){const https=location.origin+FEED,web='webcal://'+location.host+FEED;
   return `${head}<div class="card"><b>Einzelne Termine</b><div class="mu" style="margin-top:3px">Bei jedem Termin gibt es „Zum Kalender“. Auf dem iPhone öffnet sich der Kalender mit dem Termin, mit Turnus und Erinnerung.</div></div>
   <div class="card"><b>Alle Termine laufend abonnieren</b><div class="mu" style="margin:3px 0 12px">Neue und geänderte Termine erscheinen danach automatisch im Kalender.</div><a class="call" href="${esc(web)}">${ic('calx')}Kalender abonnieren</a>
   <label for="feedurl">Oder Adresse kopieren</label><input id="feedurl" readonly data-sel="1" value="${esc(https)}" aria-label="Adresse zum Abonnieren">
   <div class="alert" style="margin-top:12px">Wer diese Adresse kennt, sieht alle Termine. Bitte nicht weitergeben. Zum Sperren der Adresse SESSION_SECRET ändern.</div></div>`}
+ if(setTab==='foto'){measurePhoto(photoSrc());return `${head}<div class="card"><b>Foto von ${esc(CARE)}</b>
+  <div class="mu" style="margin:3px 0 12px">Zieh das Bild im Rahmen, bis das Gesicht gut sitzt. So erscheint es auf dem Startbildschirm.</div>
+  <div class="hero phbox" id="phbox" style="${heroBg(photoSrc(),PHOTO_POS)}"><div><div class="hn">${esc(CARE)}</div><div class="hs">Alles für den Papa, alles für den Club.</div></div></div>
+  <input type="file" id="ph_file" accept="image/*" hidden>
+  <div class="row" style="margin-top:14px"><button class="s" data-phpick="1">${ic('user')}Anderes Foto</button>
+  <button class="p s" data-phsave="1" ${phBusy?'disabled':''}>${phBusy?'Speichert …':'Speichern'}</button>
+  ${photoNew?`<button class="s gh" data-phcancel="1">Verwerfen</button>`:''}</div>
+  <div class="err mu">${esc(pherr)}</div></div>
+  <div class="card"><b>Auf das mitgelieferte Foto zurücksetzen</b><div class="mu" style="margin:3px 0 10px">Entfernt das hochgeladene Bild. Das ursprüngliche Foto erscheint wieder.</div>
+  ${del==='photo'?confirmBox('Hochgeladenes Foto wirklich entfernen?'):`<button class="s gh" style="color:var(--er)" data-del="photo">${ic('trash')}Zurücksetzen</button>`}</div>`}
  if(setTab==='prot')return `${head}${logs.length?`<div class="card">${logs.map(l=>`<div class="kv"><dt>${l.t} · ${esc(l.u)}</dt><dd>${esc(l.m)}</dd></div>`).join('')}</div>`:empty('Noch nichts protokolliert','Jede Änderung von dir oder deinem Bruder erscheint hier mit Uhrzeit.')}`;
  if(setTab==='konto')return `${head}<div class="card"><b>Ich bin</b><div class="mu" style="margin:3px 0 10px">Aufgaben und Einträge werden dieser Person zugeordnet.</div>${chips(PE.map(p=>[p,p]),user,'login')}</div>
   <div class="card"><b>App sperren</b><div class="mu" style="margin:3px 0 10px">Auf diesem Gerät wieder nach dem Familiencode fragen.</div><button class="s" id="lock">${ic('lock')}Sperren</button></div>`;
@@ -357,10 +390,10 @@ function render(){
  const BD={aufgaben:mine?`<span class="nb">${mine}</span>`:'',termine:attn?`<span class="nb w">${attn}</span>`:''};
  const T=[['aufgaben','Aufgaben','check'],['termine','Termine','cal'],['kontakte','Kontakte','book'],['urlaub','Urlaub','plane'],['wohnen','Wohnen','home'],['immobilie','Immobilie','build']];
  $('#nav').innerHTML=T.map(([k,n,i])=>`<button data-tab="${k}" aria-current="${tab===k}">${ic(i)}${n}${BD[k]||''}</button>`).join('');
- const TT={termine:'Termine',kontakte:'Kontakte',urlaub:'Urlaub',wohnen:'Demenzwohnen',immobilie:'Immobilie Nürnberg',settings:'Einstellungen'};
+ const TT={termine:'Termine',kontakte:'Kontakte',urlaub:'Urlaub',wohnen:'Wohnen Papa',immobilie:'Immobilie Nürnberg',settings:'Einstellungen'};
  const A={termine:`<button class="p s" data-newap="1">${showNewA?'Abbrechen':ic('plus')+'Termin'}</button>`,kontakte:`<button class="p s" data-newk="1">${showNewK?'Abbrechen':ic('plus')+'Kontakt'}</button>`,
   wohnen:homeOpen?'':`<button class="p s" data-newh="1">${showNewH?'Abbrechen':ic('plus')+'Objekt'}</button>`,immobilie:unitOpen?'':`<button class="p s" data-newu="1">${showNewU?'Abbrechen':ic('plus')+'Nutzer'}</button>`}[tab]||'';
- $('#v').innerHTML=(banner?`<div class="alert" role="alert">${esc(banner)}</div>`:'')+(tab==='aufgaben'?'':`<div class="ph2"><h1 class="pt">${TT[tab]}</h1>${A}</div>`)+{aufgaben:vTasks,termine:vTermine,kontakte:vContacts,urlaub:vTrip,wohnen:vWohnen,immobilie:vImmo,settings:vSet}[tab]()+apSheet();
+ $('#v').innerHTML=(banner?`<div class="alert" role="alert">${esc(banner)}</div>`:'')+(tab==='aufgaben'?'':`<div class="ph2"><h1 class="pt">${TT[tab]}</h1>${A}</div>`)+{aufgaben:vTasks,termine:vTermine,kontakte:vContacts,urlaub:vTrip,wohnen:vWohnen,immobilie:vImmo,settings:vSet}[tab]()+apSheet()+kSheet();
  if(tab==='kontakte')kList()}
 document.addEventListener('click',e=>{const cs=e.target.closest('[data-closesheet]');
  if(cs){closeSheets();render();return}
@@ -379,7 +412,7 @@ document.addEventListener('click',e=>{const cs=e.target.closest('[data-closeshee
  if(d.dr){dTab=d.dr;return render()}
  if(d.at){aTab=d.at;return render()}
  if(d.newap){showNewA=!showNewA;openA=null;aerr='';apf=showNewA?apfNew():null;return render()}
- if(d.goarzt){readForm();tab='kontakte';showNewK=true;kcl='Ärzte';kerr='';return render()}
+ if(d.goarzt){readForm();showNewK=true;kInline=true;kDef=(CATS_FOR[apf.art]||CL)[0];kerr='';return render()}
  if(d.apsave){const f=readForm();if((f.art==='arzt'&&!f.arzt)||!f.what.trim()||!f.date){aerr=f.art==='arzt'?'Bitte Arzt (Kontakt), Anlass und Datum angeben.':'Bitte Anlass und Datum angeben.';return render()}
   let rp=null;if(f.rep!=='none'){rp=f.rep==='custom'?{n:Math.max(1,parseInt(f.n)||1),u:f.u}:{n:parseInt(f.rep),u:f.rep.slice(-1)}}
   const rec={art:f.art,arzt:f.arzt||'',what:f.what.trim(),date:f.date,time:f.time,rep:rp,rem:+f.rem,note:f.note.trim()};
@@ -394,7 +427,8 @@ document.addEventListener('click',e=>{const cs=e.target.closest('[data-closeshee
  if(d.th){tth=d.th;return render()}
  if(d.tpl){tplSel=d.tpl;return render()}
  if(d.new){showNew=!showNew;return render()}
- if(d.newk){showNewK=!showNewK;kerr='';return render()}
+ if(d.newk){showNewK=!showNewK;kInline=false;kDef=null;kerr='';return render()}
+ if(d.share){const c=contacts.find(x=>x.id===d.share);if(c)shareContact(c);return}
  if(d.sd){showDone=!showDone;return render()}
  if(d.sa){showArch=!showArch;return render()}
  if(d.kc){kcl=d.kc;del=null;return render()}
@@ -418,16 +452,23 @@ document.addEventListener('click',e=>{const cs=e.target.closest('[data-closeshee
  if(d.sett){setTab=d.sett;return render()}
  if(d.del){del=d.del;return render()}
  if(d.delno){del=null;return render()}
+ if(d.delyes&&del==='photo'){del=null;render();photoSave('DELETE');return}
  if(d.delyes){const[k,id]=del.split(':');
   if(k==='c'){const c=contacts.find(x=>x.id===id);contacts.splice(contacts.indexOf(c),1);mkDrafts();L(`Kontakt gelöscht: ${c.n}`)}
   if(k==='t'){const a=appts.find(x=>x.id===id);appts.splice(appts.indexOf(a),1);openA=null;apf=null;L(`Termin gelöscht: ${a.what}`)}
   if(k==='h'){const h=homes.find(x=>x.id===id);homes.splice(homes.indexOf(h),1);tasks.forEach(t=>{if(t.link&&t.link.k==='home'&&t.link.id===id)delete t.link});homeOpen=null;L(`Wohnobjekt gelöscht: ${h.n}`)}
   if(k==='u'){const u=units.find(x=>x.id===id);units.splice(units.indexOf(u),1);tasks.forEach(t=>{if(t.link&&t.link.k==='unit'&&t.link.id===id)delete t.link});unitOpen=null;L(`Nutzer gelöscht: ${u.n}`)}
   del=null;return render()}
+ if(d.phpick){const f=$('#ph_file');if(f)f.click();return}
+ if(d.phcancel){photoNew=null;pherr='';phDirty=false;phNat=null;reload();return render()}
+ if(d.phsave){photoSave('POST');return}
  if(d.newt){const id='t'+uid();tpls.push({id,n:'Neue Vorlage',on:false,to:'',sub:'',body:''});tplSel=id;L('Vorlage angelegt');return render()}
  if(d.addk){const v=i=>$('#'+i).value.trim(),n=v('nk_n'),t=v('nk_t');if(!n||!t){kerr='Bitte Name und Telefonnummer eintragen.';return render()}
   const cl=$('#nk_cl').value,c={id:'k'+uid(),n,r:v('nk_r')||'–',cl,t};if(v('nk_m'))c.m=v('nk_m');if(v('nk_note'))c.note=v('nk_note');
-  contacts.push(c);kerr='';showNewK=false;kcl='alle';kq='';L(`Kontakt angelegt: ${n}`);return render()}
+  contacts.push(c);kerr='';showNewK=false;L(`Kontakt angelegt: ${n}`);
+  // Aus einem Termin heraus angelegt: Kontakt gleich im Termin eintragen
+  if(kInline){apf=Object.assign(apf||apfNew(),{arzt:c.id});kInline=false;kDef=null}else{kcl='alle';kq=''}
+  return render()}
  if(b.id==='add'){const t=$('#nt').value.trim();if(!t){$('#err').textContent='Bitte einen Titel eingeben.';return}
   tasks.unshift({id:uid(),t,th:$('#nth').value,who:$('#nw').value,st:0,pr:'mittel',c:[],...(parseLink($('#nlink').value)?{link:parseLink($('#nlink').value)}:{})});showNew=false;L(`Aufgabe angelegt: ${t}`);return render()}
  if(d.save){const k=tasks.find(x=>x.id==d.save),t=$('#e_t').value.trim()||k.t;L(`Aufgabe geändert: „${k.t}“ (Zuständig: ${$('#e_w').value}, Thema: ${$('#e_th').value})`);Object.assign(k,{t,th:$('#e_th').value,who:$('#e_w').value,pr:$('#e_p').value});{const lk=parseLink($('#e_link').value);if(lk)k.link=lk;else delete k.link}openT=null;return render()}
@@ -438,7 +479,33 @@ document.addEventListener('click',e=>{const cs=e.target.closest('[data-closeshee
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()});
   x.s='Kopiert';L(`Entwurf kopiert: ${x.name}`);return render()}
  if(d.sent!==undefined){drafts[d.sent].s='Als gesendet markiert';L(`Als gesendet markiert: ${drafts[d.sent].name}`);render()}});
+// Bild im Browser verkleinern: ein Handyfoto hat oft 4 MB, gebraucht werden davon ein paar Hundert KB
+function loadPhoto(file){
+ if(!file)return;
+ const fr=new FileReader();
+ fr.onerror=()=>{pherr='Die Datei konnte nicht gelesen werden.';render()};
+ fr.onload=()=>{const img=new Image();
+  img.onerror=()=>{pherr='Das ist kein Bild, das der Browser anzeigen kann.';render()};
+  img.onload=()=>{const max=1100,sc=Math.min(1,max/Math.max(img.width,img.height));
+   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   try{photoNew=c.toDataURL('image/jpeg',0.82);pherr='';phDirty=true;phNat={w:c.width,h:c.height};phMeasured=photoNew}catch(_){pherr='Das Bild konnte nicht verarbeitet werden.'}
+   render()};
+  img.src=fr.result};
+ fr.readAsDataURL(file)}
+
+async function photoSave(method){
+ if(phBusy)return;
+ phBusy=true;pherr='';render();
+ const body=method==='DELETE'?undefined:{pos:PHOTO_POS,...(photoNew?{data:photoNew}:{})};
+ const r=await api(method,'/api/photo',body);
+ phBusy=false;
+
+ if(r.ok){photoNew=null;phDirty=false;await reload();toast(method==='DELETE'?'Foto zurückgesetzt':'Foto gespeichert')}
+ else{pherr=(r.json&&r.json.error)||'Das Speichern hat nicht geklappt.';render()}}
+
 document.addEventListener('change',e=>{const t=e.target,id=t.id||'';
+ if(id==='ph_file'){loadPhoto(t.files&&t.files[0]);t.value='';return}
  if(id==='ap_rep'){readForm();render();return}
  if(id==='ap_art'){readForm();if(!contactsForArt(apf.art,'').some(c=>c.id===apf.arzt))apf.arzt='';apf.link='';render();return}
  if(t.dataset.hin){const a=appts.find(x=>x.id===t.dataset.hin);a.hin=t.value;L(`Begleitung „${a.what}“: ${hinLabel(t.value)}`);render()}
@@ -459,7 +526,8 @@ const COLS={tasks:()=>tasks,contacts:()=>contacts,appts:()=>appts,tpls:()=>tpls,
 let syncing=false,again=false,timer=null;
 async function api(method,url,body){try{const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-Requested-With':'pz','X-Person':user||''},body:body===undefined?undefined:JSON.stringify(body),credentials:'same-origin'});let j=null;try{j=await r.json()}catch(_){}return{ok:r.ok,status:r.status,json:j}}catch(e){return{ok:false,status:0,json:null}}}
 function applyState(s){
- CARE=s.config.careName;FEED=s.config.feed||'';PE.splice(0,PE.length,...s.config.people);REV=s.rev;
+ CARE=s.config.careName;FEED=s.config.feed||'';
+ if(s.config.photoPos&&!phDirty)PHOTO_POS=s.config.photoPos;if(s.config.photoRev)PHOTO_REV=s.config.photoRev;PE.splice(0,PE.length,...s.config.people);REV=s.rev;
  for(const c in COLS){REVS[c]=new Map();CRE[c]=new Map();SNAP[c]=new Map()}
  const load=c=>s.items[c].map(x=>{const o=x.data;o.id=x.id;if(Array.isArray(o.notes))o.notes.forEach(n=>n.d=new Date(n.d));REVS[c].set(x.id,x.rev);CRE[c].set(x.id,x.created);return o});
  tasks=load('tasks').sort((a,b)=>new Date(CRE.tasks.get(b.id))-new Date(CRE.tasks.get(a.id)));
@@ -525,6 +593,25 @@ async function boot(){
  phase='ready';render();scheduleSync(0);
 }
 setInterval(poll,15000);
+// Bildausschnitt ziehen: ohne render(), sonst ruckelt es unter dem Finger
+let phDrag=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('#phbox');if(!b)return;
+ const[x,y]=PHOTO_POS.split(' ').map(parseFloat);
+ phDrag={b,sx:e.clientX,sy:e.clientY,px:x,py:y,r:b.getBoundingClientRect()};
+ try{b.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{if(!phDrag)return;
+ const r=phDrag.r,cl=(v)=>Math.max(0,Math.min(100,v));
+ // Das Bild füllt den Rahmen formatfüllend; verschiebbar ist nur, was übersteht
+ let ovX=r.width,ovY=r.height;
+ if(phNat&&phNat.w&&phNat.h){const sc=Math.max(r.width/phNat.w,r.height/phNat.h);
+  ovX=phNat.w*sc-r.width;ovY=phNat.h*sc-r.height}
+ const dx=e.clientX-phDrag.sx,dy=e.clientY-phDrag.sy;
+ const x=ovX>1?cl(phDrag.px-dx/ovX*100):phDrag.px;
+ const y=ovY>1?cl(phDrag.py-dy/ovY*100):phDrag.py;
+ PHOTO_POS=`${Math.round(x)}% ${Math.round(y)}%`;phDirty=true;
+ phDrag.b.style.backgroundPosition=PHOTO_POS});
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{phDrag=null}));
+
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 boot();
 

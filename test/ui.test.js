@@ -99,7 +99,7 @@ test('Zweite Person: sieht ihre eigenen Aufgaben, mit "Alle" auch die der andere
 
 test('Kontakte: Kategorien, Notiz, Bearbeiten, Suche, Löschen mit Rückfrage', async () => {
   kris.click('[data-tab="kontakte"]');
-  assert.deepEqual([...kris.$$('.tabs [role=tab]')].map((b) => b.textContent), ['Alle', 'Ärzte', 'Organisatorisch', 'Demenzwohnen', 'Immobilie Nürnberg', 'Mieter', 'Handwerker']);
+  assert.deepEqual([...kris.$$('.tabs [role=tab]')].map((b) => b.textContent), ['Alle', 'Ärzte', 'Organisatorisch', 'Wohnen Papa', 'Immobilie Nürnberg', 'Mieter', 'Handwerker']);
   kris.click('[data-newk]');
   kris.set('#nk_n', 'Installateur Beispiel', 'input'); kris.set('#nk_r', 'Heizung', 'input'); kris.set('#nk_cl', 'Handwerker'); kris.set('#nk_t', '0000 555555', 'input'); kris.set('#nk_note', 'Nur vormittags', 'input');
   kris.click('[data-addk]');
@@ -183,9 +183,9 @@ test('Aufgaben zeigen die Zuordnung und lassen sie ändern', async () => {
   await waitFor(async () => { const t = (await items('tasks')).find((x) => x.data.t === 'Zähler ablesen'); const u = (await items('units')).find((x) => x.data.n === 'Wohnung 3'); return t && u && t.data.link.id === u.id; }, 'Zuordnung geändert');
 });
 
-test('Demenzwohnen: Objekte, Status mit Verlauf, Aufgaben, Kontakte, Aktueller Stand', async () => {
+test('Wohnen Papa: Objekte, Status mit Verlauf, Aufgaben, Kontakte, Aktueller Stand', async () => {
   kris.click('[data-tab="wohnen"]');
-  assert.equal(kris.$('h1.pt').textContent, 'Demenzwohnen');
+  assert.equal(kris.$('h1.pt').textContent, 'Wohnen Papa');
   kris.click('[data-newh]'); kris.set('#nh_n', 'Demenz-WG Beispielweg', 'input'); kris.set('#nh_art', 'Demenz-WG'); kris.click('[data-addh]');
   await waitFor(() => kris.$('#hf_status'), 'Objekt-Detail');
   assert.deepEqual([...kris.$$('#hf_status option')].map((o) => o.textContent), ['Idee', 'Angefragt', 'Besichtigung geplant', 'Besichtigt', 'Warteliste', 'Zusage', 'Absage', 'Entschieden dagegen']);
@@ -211,15 +211,15 @@ test('Demenzwohnen: Objekte, Status mit Verlauf, Aufgaben, Kontakte, Aktueller S
   kris.click('[data-wt="stand"]');
   assert.match(kris.text(), /Besichtigung geplant/); assert.match(kris.text(), /Absage/);
   assert.match(kris.text(), /Telefonat mit Leitung/);
-  // Kontakt aus der Kategorie Demenzwohnen verknüpfen
-  kris.click('[data-tab="kontakte"]'); kris.click('[data-newk]'); kris.set('#nk_n', 'Leitung WG Beispielweg', 'input'); kris.set('#nk_cl', 'Demenzwohnen'); kris.set('#nk_t', '0000 888888', 'input'); kris.click('[data-addk]');
-  await waitFor(async () => (await items('contacts')).some((c) => c.data.cl === 'Demenzwohnen'), 'Kontakt Demenzwohnen');
+  // Kontakt aus der Kategorie Wohnen Papa verknüpfen
+  kris.click('[data-tab="kontakte"]'); kris.click('[data-newk]'); kris.set('#nk_n', 'Leitung WG Beispielweg', 'input'); kris.set('#nk_cl', 'Wohnen Papa'); kris.set('#nk_t', '0000 888888', 'input'); kris.click('[data-addk]');
+  await waitFor(async () => (await items('contacts')).some((c) => c.data.cl === 'Wohnen Papa'), 'Kontakt Wohnen Papa');
   kris.click('[data-tab="wohnen"]'); kris.click('[data-wt="obj"]'); kris.click(`[data-oh="${h.id}"]`);
   const o = [...kris.$('#lk_sel').options].find((x) => /Leitung WG/.test(x.textContent)); kris.set('#lk_sel', o.value); kris.click('[data-link]');
   await waitFor(async () => (await items('homes')).find((x) => x.id === h.id).data.contacts.length === 1, 'Kontakt verknüpft');
 });
 
-test('Termine: Arzt, Besichtigung Demenzwohnen, Immobilie; Begleitung; Kalender', async () => {
+test('Termine: Arzt, Besichtigung Wohnen Papa, Immobilie; Begleitung; Kalender', async () => {
   kris.click('[data-tab="kontakte"]'); kris.click('[data-newk]'); kris.set('#nk_n', 'Dr. Test', 'input'); kris.set('#nk_cl', 'Ärzte'); kris.set('#nk_t', '0000 999999', 'input'); kris.click('[data-addk]');
   await waitFor(async () => (await items('contacts')).some((c) => c.data.n === 'Dr. Test'), 'Arzt in DB');
   const iso = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -229,7 +229,7 @@ test('Termine: Arzt, Besichtigung Demenzwohnen, Immobilie; Begleitung; Kalender'
   assert.deepEqual([...kris.$$('#ap_arzt optgroup')].map((g) => g.label), ['Ärzte'], 'bei Arzt nur Ärzte');
   kris.click('[data-apsave="new"]'); assert.match(kris.text(), /Bitte Arzt/);
   kris.set('#ap_art', 'wohnen');
-  assert.ok([...kris.$$('#ap_arzt optgroup')].some((g) => g.label === 'Demenzwohnen'));
+  assert.ok([...kris.$$('#ap_arzt optgroup')].some((g) => g.label === 'Wohnen Papa'));
   assert.ok(kris.$('#ap_link'), 'Wohnobjekt wählbar');
   kris.set('#ap_link', [...kris.$('#ap_link').options].find((o) => /Demenz-WG Beispielweg/.test(o.textContent)).value);
   kris.set('#ap_arzt', [...kris.$('#ap_arzt').options].find((o) => /Leitung WG/.test(o.textContent)).value);
@@ -245,7 +245,7 @@ test('Termine: Arzt, Besichtigung Demenzwohnen, Immobilie; Begleitung; Kalender'
   let t = (await ics(a1.id)).replace(/\r\n /g, '');
   assert.match(t, /SUMMARY:Besichtigung WG \(Leitung WG Beispielweg\)/);
   assert.match(t, /LOCATION:Beispielweg 1\\, Nürnberg/);
-  assert.match(t, /Besichtigung Demenzwohnen/); assert.match(t, /Begleitung: Stefan organisiert/);
+  assert.match(t, /Besichtigung Wohnen Papa/); assert.match(t, /Begleitung: Stefan organisiert/);
   assert.match(t, /DTSTART:\d{8}T150000/); assert.match(t, /TRIGGER:-P3D/);
   assert.deepEqual([...kris.$$(`select[data-hin="${a1.id}"] option`)].map((o) => [o.value, o.textContent]),
     [['offen', 'Transport offen'], ['pflege', 'Pflegedienst bringt'], ['p:Kristina', 'Kristina organisiert'], ['p:Stefan', 'Stefan organisiert'], ['ok', 'Ist organisiert'], ['kein', 'Transport wird nicht gebraucht']]);
@@ -339,4 +339,26 @@ test('Datenbank enthält alles, die öffentliche Seite nichts davon', async () =
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.doesNotMatch(html, /Kristina|Stefan|Dieter|data:image\/jpeg/);
   assert.doesNotMatch(html, /onclick=|onchange=|oninput=/, 'keine Inline-Handler (CSP)');
+});
+
+test('Kontakt lässt sich mitten im Termin anlegen und steht danach im Termin', async () => {
+  const kris = await loginAs('Kristina');
+  kris.click('[data-tab="termine"]'); kris.click('[data-newap]');
+  kris.set('#ap_art', 'arzt');
+  kris.set('#ap_what', 'Augenarzt Kontrolle', 'input');
+  kris.click('[data-goarzt]');
+  assert.ok(kris.$('#nk_n'), 'Kontaktformular liegt über dem Termin');
+  assert.equal(kris.$('#nk_cl').value, 'Ärzte', 'Kategorie passt zur Terminart');
+  kris.set('#nk_n', 'Dr. Auge', 'input'); kris.set('#nk_t', '0000 111222', 'input');
+  kris.set('#nk_m', 'praxis@auge.test', 'input');
+  kris.click('[data-addk]');
+  const neu = await waitFor(async () => (await items('contacts')).find((c) => c.data.n === 'Dr. Auge'), 'Kontakt in DB');
+  assert.ok(kris.$('#ap_what'), 'Terminformular ist noch offen');
+  assert.equal(kris.$('#ap_what').value, 'Augenarzt Kontrolle', 'Eingaben im Termin sind erhalten');
+  assert.equal(kris.$('#ap_arzt').value, neu.id, 'neuer Kontakt ist gleich eingetragen');
+  kris.click('[data-closesheet]');
+  // E-Mail steht in der Liste, nicht hinter einem Knopf
+  kris.click('[data-tab="kontakte"]');
+  assert.match(kris.text(), /praxis@auge\.test/);
+  assert.ok(kris.$('[data-share]'), 'Kontakte lassen sich teilen');
 });

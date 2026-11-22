@@ -109,14 +109,14 @@ function requirePerson(req, cfg) {
 function clientIp(req) {
   return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
 }
-async function readBody(req) {
+async function readBody(req, limit = MAX_JSON * 2) {
   if (req.body !== undefined && req.body !== null) {
     if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch (_) { throw new HttpError(400, 'Ungueltiges JSON'); } }
     if (Buffer.isBuffer(req.body)) { try { return JSON.parse(req.body.toString('utf8')); } catch (_) { throw new HttpError(400, 'Ungueltiges JSON'); } }
     return req.body;
   }
   const chunks = []; let size = 0;
-  for await (const c of req) { size += c.length; if (size > MAX_JSON * 2) throw new HttpError(413, 'Zu gross'); chunks.push(c); }
+  for await (const c of req) { size += c.length; if (size > limit) throw new HttpError(413, 'Zu gross'); chunks.push(c); }
   if (!chunks.length) return {};
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (_) { throw new HttpError(400, 'Ungueltiges JSON'); }
 }

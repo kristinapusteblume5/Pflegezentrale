@@ -2,7 +2,7 @@
 
 Eine einfache gemeinsame Web-App für Aufgaben, Termine, Kontakte und E-Mail-Entwürfe rund um die Pflege von Dieter. Läuft im Handy-Browser und lässt sich wie eine App auf den Home-Bildschirm legen.
 
-**Reiter:** Aufgaben (Startbildschirm, mit Foto, Themen, Person, Zuordnung zu Nutzern und Wohnobjekten), Termine (mit Kontakt, Turnus, Erinnerung und Kalender-Export), Kontakte (Ärzte, Organisatorisch, Demenzwohnen, Immobilie Nürnberg, Mieter, Handwerker; suchbar, anrufbar, mit Notizen), Urlaub (Reisedaten, Grund, E-Mail-Entwürfe zum Kopieren), Wohnen (Demenzwohnen: mehrere Objekte, Status mit Verlauf, Aufgaben, Kontakte, Übersicht „Aktueller Stand“), Immobilie (Nürnberg: Nutzer/Wohnungen mit Notizen, verknüpften Kontakten und Aufgaben, allgemeine Notizen). Einstellungen (⚙️): E-Mail-Vorlagen, Kalender, Person, Protokoll.
+**Reiter:** Aufgaben (Startbildschirm, mit Foto, Themen, Person, Zuordnung zu Nutzern und Wohnobjekten), Termine (mit Kontakt, Turnus, Erinnerung und Kalender-Export), Kontakte (Ärzte, Organisatorisch, Wohnen Papa, Immobilie Nürnberg, Mieter, Handwerker; suchbar, anrufbar, teilbar, mit Notizen), Urlaub (Reisedaten, Grund, E-Mail-Entwürfe zum Kopieren), Wohnen (Wohnen Papa: mehrere Objekte, Status mit Verlauf, Aufgaben, Kontakte, Übersicht „Aktueller Stand“), Immobilie (Nürnberg: Nutzer/Wohnungen mit Notizen, verknüpften Kontakten und Aufgaben, allgemeine Notizen). Einstellungen (⚙️): E-Mail-Vorlagen, Kalender, Foto, Person, Protokoll.
 
 **Bewusst nicht drin:** Diagnosen, Befunde, Medikamente, Dokumenten-Upload. **Bitte auch in Notizen und Terminbeschreibungen keine Diagnosen oder Befunde eintragen.**
 
@@ -53,7 +53,7 @@ Variablen wirken erst nach einem neuen Deployment: **Deployments → die oberste
 
 ## Gut zu wissen
 
-- **Foto ändern:** Die Datei `private/dieter.jpg` im GitHub-Repository ersetzen. In der App selbst lässt sich das Foto nicht ändern. Es wird nur nach Eingabe des Familiencodes ausgeliefert, steht aber im Repository (daher **privat** lassen).
+- **Foto ändern:** In der App über den Stift im Foto oder Einstellungen → Foto. Das Bild wird im Browser verkleinert und in der Datenbank gespeichert, der Bildausschnitt lässt sich im Rahmen zurechtziehen. „Zurücksetzen“ bringt das mitgelieferte `private/dieter.jpg` zurück. Ausgeliefert wird das Foto nur nach Eingabe des Familiencodes; `private/dieter.jpg` steht aber im Repository (daher **privat** lassen).
 - **Löschen:** Gelöschte Einträge verschwinden aus der App, bleiben aber zunächst in der Datenbank. Endgültig entfernen: in Neon die SQL-Konsole öffnen und `DELETE FROM items WHERE deleted_at IS NOT NULL;` ausführen.
 - **Code ändern oder sperren:** `FAMILY_CODE` ändern und neu veröffentlichen. Geräte, die schon angemeldet sind, bleiben bis zu 30 Tage angemeldet. Um alle sofort abzumelden, zusätzlich `SESSION_SECRET` ändern.
 - **Mehrere Personen gleichzeitig:** Wird derselbe Eintrag gleichzeitig geändert, zeigt die App einen Hinweis und lädt den aktuellen Stand. Nichts wird stillschweigend überschrieben.

@@ -31,5 +31,7 @@ module.exports = L.route('GET', async (req, res, cfg) => {
   for (const c of L.COLLECTIONS) out[c] = [];
   for (const r of items.rows) if (out[r.collection]) out[r.collection].push({ id: r.id, data: r.data, rev: r.rev, created: r.created_at });
   const act = await db.query(`SELECT at, actor, summary FROM activity ORDER BY id DESC LIMIT 60`);
-  L.send(res, 200, { rev: stamp, config: { people: cfg.people, careName: cfg.careName, feed: '/api/ics?feed=' + L.feedToken(cfg) }, items: out, activity: act.rows });
+  const pm = await db.query("SELECT key, value FROM meta WHERE key IN ('photo_pos', 'photo_rev')");
+  const p = Object.fromEntries(pm.rows.map((r) => [r.key, r.value]));
+  L.send(res, 200, { rev: stamp, config: { people: cfg.people, careName: cfg.careName, feed: '/api/ics?feed=' + L.feedToken(cfg), photoPos: p.photo_pos || '50% 28%', photoRev: p.photo_rev || '0' }, items: out, activity: act.rows });
 });

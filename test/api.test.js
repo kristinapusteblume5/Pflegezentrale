@@ -179,3 +179,39 @@ test('Die öffentliche Seite enthält keine Daten und kein Foto', async () => {
   assert.doesNotMatch(t, /data:image\/jpeg;base64/);
   assert.doesNotMatch(t, /Dieter|Kristina|Stefan/);
 });
+
+test('Foto: hochladen, ausliefern, Ausschnitt merken, zurücksetzen', async () => {
+  const c = client(ctx.base, 'Kristina');
+  await c.login();
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  // Ohne Upload liefert die App weiter das mitgelieferte Bild aus
+  const vorher = await c.api('GET', '/api/photo');
+  assert.equal(vorher.status, 200);
+  assert.match(vorher.headers.get('content-type'), /image\/jpeg/);
+
+  // Was kein Bild ist, kommt nicht in die Datenbank
+  assert.equal((await c.api('POST', '/api/photo', { data: 'nicht-wirklich-ein-bild' })).status, 400);
+  assert.equal((await c.api('POST', '/api/photo', { data: 'data:text/html;base64,' + PNG })).status, 400);
+
+  const up = await c.api('POST', '/api/photo', { data: 'data:image/png;base64,' + PNG, pos: '40% 18%' });
+  assert.equal(up.status, 200);
+  const nachher = await c.api('GET', '/api/photo');
+  assert.match(nachher.headers.get('content-type'), /image\/png/);
+  assert.equal(nachher.json.toString('base64'), PNG, 'genau das hochgeladene Bild');
+
+  const st = await c.api('GET', '/api/state');
+  assert.equal(st.json.config.photoPos, '40% 18%');
+  assert.ok(Number(st.json.config.photoRev) > 0, 'Version zaehlt hoch, damit der Browser neu laedt');
+  assert.ok(st.json.activity.some((a) => /Foto geändert/.test(a.summary)), 'steht im Protokoll');
+
+  // Ausschnitt allein verschieben, ohne neues Bild
+  await c.api('POST', '/api/photo', { pos: '55% 60%' });
+  const st2 = await c.api('GET', '/api/state');
+  assert.equal(st2.json.config.photoPos, '55% 60%');
+  assert.ok(Number(st2.json.config.photoRev) > Number(st.json.config.photoRev));
+
+  // Zuruecksetzen bringt das mitgelieferte Bild zurueck
+  assert.equal((await c.api('DELETE', '/api/photo')).status, 200);
+  assert.match((await c.api('GET', '/api/photo')).headers.get('content-type'), /image\/jpeg/);
+});
