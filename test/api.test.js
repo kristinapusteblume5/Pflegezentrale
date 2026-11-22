@@ -215,3 +215,62 @@ test('Foto: hochladen, ausliefern, Ausschnitt merken, zurücksetzen', async () =
   assert.equal((await c.api('DELETE', '/api/photo')).status, 200);
   assert.match((await c.api('GET', '/api/photo')).headers.get('content-type'), /image\/jpeg/);
 });
+
+test('Packliste: Link zum Abhaken ohne Konto, aber nicht zum Ändern', async () => {
+  const c = client(ctx.base, 'Kristina');
+  await c.login();
+  await c.api('PUT', '/api/item', { collection: 'pack', id: 'pk1', data: { t: 'Lesebrille', done: false } });
+  await c.api('PUT', '/api/item', { collection: 'pack', id: 'pk2', data: { t: 'Medikamentenbox', done: false } });
+  const link = (await c.api('GET', '/api/state')).json.config.packLink;
+  assert.match(link, /^\/liste\?t=/);
+  const token = new URL('http://x' + link).searchParams.get('t');
+
+  // Papa: kein Cookie, nur der Link
+  const papa = client(ctx.base);
+  const liste = await papa.api('GET', `/api/pack?t=${encodeURIComponent(token)}`);
+  assert.equal(liste.status, 200);
+  assert.deepEqual(liste.json.items.map((i) => [i.t, i.done]), [['Lesebrille', false], ['Medikamentenbox', false]]);
+
+  assert.equal((await papa.api('POST', `/api/pack?t=${encodeURIComponent(token)}`, { id: 'pk1', done: true })).status, 200);
+  const nachher = await papa.api('GET', `/api/pack?t=${encodeURIComponent(token)}`);
+  assert.deepEqual(nachher.json.items.map((i) => i.done), [true, false]);
+
+  // Falscher Link oeffnet nichts
+  assert.equal((await papa.api('GET', '/api/pack?t=falsch')).status, 401);
+  // Der Link gilt nur fuer die Packliste
+  assert.equal((await papa.api('GET', `/api/state?t=${encodeURIComponent(token)}`)).status, 401);
+  assert.equal((await papa.api('DELETE', '/api/item?collection=pack&id=pk1')).status, 401);
+  assert.equal((await papa.api('PUT', '/api/item', { collection: 'pack', id: 'pk3', data: { t: 'X' } })).status, 401);
+  // Was es nicht gibt, laesst sich auch nicht abhaken
+  assert.equal((await papa.api('POST', `/api/pack?t=${encodeURIComponent(token)}`, { id: 'gibtsnicht', done: true })).status, 404);
+
+  // Das Abhaken steht im Protokoll
+  const act = (await c.api('GET', '/api/state')).json.activity;
+  assert.ok(act.some((a) => /Eingepackt: Lesebrille/.test(a.summary)));
+});
+
+test('Reise als Kalendereintrag, auch über den Packlisten-Link', async () => {
+  const c = client(ctx.base, 'Kristina');
+  await c.login();
+  await c.api('PUT', '/api/item', { collection: 'trip', id: 'trip', data: { from: '2027-03-05', to: '2027-03-12', grund: 'Kur in Bad Beispiel' } });
+  const token = new URL('http://x' + (await c.api('GET', '/api/state')).json.config.packLink).searchParams.get('t');
+
+  const r = await c.api('GET', '/api/reise');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /text\/calendar/);
+  const ics = r.json.toString('utf8').replace(/\r\n /g, '');
+  assert.match(ics, /SUMMARY:Kur in Bad Beispiel/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20270305/);
+  assert.match(ics, /DTEND;VALUE=DATE:20270313/, 'Kalender-Ende ist der Tag danach, sonst fehlt der letzte Reisetag');
+  assert.match(ics, /DESCRIPTION:8 Tage/);
+
+  // Dieter kommt mit dem Packlisten-Link an denselben Eintrag
+  const papa = client(ctx.base);
+  assert.equal((await papa.api('GET', `/api/reise?t=${encodeURIComponent(token)}`)).status, 200);
+  assert.equal((await papa.api('GET', '/api/reise')).status, 401);
+  assert.equal((await papa.api('GET', '/api/reise?t=falsch')).status, 401);
+  // Grund und Zeitraum stehen auch auf seiner Packlisten-Seite
+  const liste = (await papa.api('GET', `/api/pack?t=${encodeURIComponent(token)}`)).json;
+  assert.equal(liste.grund, 'Kur in Bad Beispiel');
+  assert.equal(liste.from, '2027-03-05');
+});

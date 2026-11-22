@@ -3,41 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Pflegezentrale</title>
-<meta name="theme-color" content="#f6f5f2">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pflegezentrale">
+<title>Club Hentze</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#f4f6f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Club Hentze">
 <style>
+/* Mitgelieferte Schrift: laedt von der eigenen Adresse, funktioniert auch ohne Netz */
+@font-face{font-family:'Jakarta';font-style:normal;font-display:swap;font-weight:200 800;
+ src:url(/fonts/jakarta.woff2) format('woff2-variations')}
 /* ---------- Grundwerte ---------- */
 :root{
  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
- --bg:#f6f5f2;--card:#fff;--sunk:#efece4;--tx:#1c1a18;--mu:#6a655e;--br:#e3dfd5;--br2:#eeeae1;
- --ac:#1c1a18;--acx:#fff;--acs:#ebe6da;--wa:#8a5a0c;--was:#f7ead0;--er:#9c3524;--ers:#f7e0da;--ok:#3f6b45;--chip:#efeae0;
- --p1:#9c5a3c;--p1s:#f0ddcd;--p2:#3b6b8c;--p2s:#dde9f3;
- --av1:#ebc6ac;--av1x:#6b3a20;--av2:#bbd7ea;--av2x:#1f4c6b;
- --t0:#dce8f2;--t0x:#2f5775;--t1:#e6dff1;--t1x:#5c4079;--t2:#dceadd;--t2x:#36613c;--t3:#e2ded4;--t3x:#5a534c;
- --sh:0 1px 2px rgba(35,32,30,.05),0 1px 1px rgba(35,32,30,.03);
- --shx:0 -8px 32px rgba(35,32,30,.16);
- --pill:#f7f4ec;
+ --bg:#f4f6f8;--card:#fff;--sunk:#eef1f5;--tx:#1b2430;--mu:#64748b;--br:#e2e8f0;--br2:#eef2f6;
+ --ac:#13b394;--acx:#fff;--acs:#d7f3ec;--wa:#b06a0c;--was:#fdeed4;--er:#c2401f;--ers:#fbe3dc;--ok:#0f9b80;--chip:#eef1f5;
+ --brand:#8b8fe8;
+ --p1:#b35a14;--p1s:#fce5d1;--p2:#2b5fa8;--p2s:#dde7fb;
+ --av1:#fbd4ae;--av1x:#8a4208;--av2:#cfd2f7;--av2x:#3b36a4;
+ --t0:#dde7fb;--t0x:#2b5fa8;--t1:#e5e2fb;--t1x:#5750c9;--t2:#d6f3ea;--t2x:#0b7d66;--t3:#e7ecf2;--t3x:#51616f;
+ --sh:0 1px 2px rgba(27,36,48,.06),0 1px 3px rgba(27,36,48,.04);
+ --shx:0 -8px 32px rgba(27,36,48,.18);
+ --pill:#fff;
  --f1:11px;--f2:12px;--f3:13px;--f4:15px;--f5:17px;--f6:20px;--f7:24px;--f8:30px;
  --r:16px;--sp:16px
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
- --bg:#17150f;--card:#201e1a;--sunk:#1a1814;--tx:#edeae3;--mu:#9d968b;--br:#322e28;--br2:#2a2722;
- --ac:#efece5;--acx:#1c1a18;--acs:#2b2823;--wa:#dfa64c;--was:#2e2719;--er:#ef8b79;--ers:#32211d;--ok:#7fc98f;--chip:#282520;
- --p1:#d79c7c;--p1s:#2e2520;--p2:#8fbedc;--p2s:#1e262d;
- --av1:#6b4330;--av1x:#f0cdb5;--av2:#2c4e66;--av2x:#bedcee;
- --t0:#1f2c38;--t0x:#9fc4e2;--t1:#2b2439;--t1x:#c3add9;--t2:#1d2c20;--t2x:#95c79c;--t3:#2a2722;--t3x:#b6aea4;
- --pill:rgba(255,255,255,.1);
+ --bg:#111820;--card:#19212b;--sunk:#222c38;--tx:#e9eff5;--mu:#94a5b8;--br:#2c3844;--br2:#232e3a;
+ --ac:#2bd0ad;--acx:#042520;--acs:#133a33;--wa:#e0a84a;--was:#3a2d14;--er:#f08a74;--ers:#3a211b;--ok:#3fcfae;--chip:#222c38;
+ --brand:#8b8fe8;
+ --p1:#f0a768;--p1s:#3a2415;--p2:#9dc2f5;--p2s:#1b2f4a;
+ --av1:#5c3414;--av1x:#fbcfa0;--av2:#2e2a6b;--av2x:#c7c4fb;
+ --t0:#1b2f4a;--t0x:#9dc2f5;--t1:#272453;--t1x:#b9b5fb;--t2:#103a32;--t2x:#6fe0c4;--t3:#263038;--t3x:#b6c4d0;
+ --pill:rgba(255,255,255,.12);
  --sh:0 1px 2px rgba(0,0,0,.4);--shx:0 -8px 32px rgba(0,0,0,.5)}}
 *,*:before,*:after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-x:hidden}
 html,body{margin:0;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--tx);
- font:400 var(--f4)/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+ font:500 var(--f4)/1.55 'Jakarta',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
  max-width:640px;margin:0 auto;padding-bottom:92px;-webkit-font-smoothing:antialiased;
  font-variant-numeric:tabular-nums}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
@@ -47,7 +53,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* ---------- Kopf und Navigation ---------- */
 header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);
  padding:9px var(--sp);z-index:20;border-bottom:1px solid var(--br2)}
-.brand{font-size:var(--f4);font-weight:650;letter-spacing:.01em;color:var(--mu)}
+.brand{display:flex;align-items:center;gap:9px;font-size:var(--f4);font-weight:650;letter-spacing:.01em;color:var(--mu)}
 .brand b{color:var(--tx);font-weight:650}
 main{padding:0 var(--sp) 8px}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);
@@ -93,6 +99,13 @@ button:active{background:var(--sunk)}
 button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);box-shadow:var(--sh)}
 button.p:active{filter:brightness(.93)}
 button.s{min-height:34px;padding:5px 11px;font-size:var(--f3);border-radius:9px}
+/* Auf dem iPhone ist ein echtes <label> der zuverlaessigste Weg zur Fotoauswahl */
+label.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 11px;
+ margin:0;border:1px solid var(--br);border-radius:9px;background:var(--card);color:var(--tx);
+ font-size:var(--f3);font-weight:600;cursor:pointer}
+label.btn svg{width:17px;height:17px;flex:none}
+label.btn:active{background:var(--sunk)}
+.filein{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}
 button.s svg{width:15px;height:15px}
 button.gh{border-color:transparent;background:none;color:var(--mu);box-shadow:none}
 button.gh:active{background:var(--chip)}
@@ -103,6 +116,15 @@ input,select,textarea{width:100%;min-height:44px;padding:10px 12px;font-size:16p
  border-radius:11px;border:1px solid var(--br);background:var(--card);-webkit-appearance:none;appearance:none}
 input:focus,select:focus,textarea:focus{border-color:var(--ac);outline:none;box-shadow:0 0 0 3px var(--acs)}
 textarea{min-height:120px;resize:vertical}
+.logo{width:32px;height:32px;flex:none}
+.logo.big{width:76px;height:76px}
+.btile{fill:var(--brand)}
+.sech{border:0;background:none;padding:4px 0;min-height:40px;gap:8px;font-size:var(--f4);font-weight:650;color:var(--tx)}
+.sech svg{width:19px;height:19px;color:var(--mu);transition:transform .18s ease}
+.sech[aria-expanded=true] svg{transform:rotate(180deg)}
+.sech .n{color:var(--mu);font-weight:600}
+.bar{height:9px;border-radius:99px;background:var(--br);overflow:hidden;margin:2px 0 12px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .25s ease}
 .srch{position:relative;margin:2px 0 10px}
 .srch svg{position:absolute;left:12px;top:50%;margin-top:-9px;width:18px;height:18px;color:var(--mu);pointer-events:none}
 .srch input{padding-left:38px}
@@ -110,7 +132,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),lin
  background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px}
 label{display:block;font-size:var(--f3);font-weight:600;color:var(--mu);margin:14px 0 5px}
 label.ck{display:flex;align-items:center;gap:10px;font-size:var(--f4);color:var(--tx);font-weight:500;margin:0 0 4px}
-label.ck input{width:20px;min-height:20px;height:20px;flex:none;appearance:auto;-webkit-appearance:checkbox}
+label.ck input{width:20px;min-height:20px;height:20px;flex:none;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--ac)}
 .fg{display:flex;gap:10px}.fg>*{flex:1;min-width:0}
 
 /* ---------- Reiter und Filter ---------- */
@@ -181,7 +203,7 @@ td{text-align:left;padding:10px;border-top:1px solid var(--br2);vertical-align:t
 .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .hero{position:relative;margin:14px 0 4px;border-radius:20px;height:132px;background-size:cover;background-position:50% 24%;
  display:flex;align-items:flex-end;padding:16px;color:#fff;overflow:hidden}
-.hed{position:absolute;top:10px;right:10px;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:50%;
+button.hed{position:absolute;top:10px;right:10px;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:50%;
  background:rgba(0,0,0,.45);color:#fff}
 .hed svg{width:17px;height:17px}
 .phbox{margin:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -252,7 +274,8 @@ td{text-align:left;padding:10px;border-top:1px solid var(--br2);vertical-align:t
 </style>
 </head>
 <body>
-<header><div class="row sp"><div class="brand"><b>Pflegezentrale</b></div><div class="row" id="hu" style="gap:2px"></div></div></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="dackel" viewBox="0 0 42 24"><path d="M9 6.4C6 6.7 3.2 7.6 2 8.5c-.9.7-.8 2 .2 2.5 1.8 1 4.1 1.4 6.8 1.4z"/><path fill-rule="evenodd" d="M5.6 8.2a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0-8.8 0zM7.5 7.2a1 1 0 1 0 2 0a1 1 0 1 0-2 0z"/><rect x="11.5" y="8.4" width="20" height="8" rx="4"/><ellipse cx="12.3" cy="10.2" rx="2.2" ry="4" transform="rotate(8 12.3 10.2)"/><rect x="13.6" y="14" width="3.2" height="7.2" rx="1.6"/><rect x="17.8" y="14" width="3.2" height="7.2" rx="1.6"/><rect x="24.6" y="14" width="3.2" height="7.2" rx="1.6"/><rect x="28.2" y="14" width="3.2" height="7.2" rx="1.6"/><path d="M30.4 9.8c2.9-.7 5-2.9 5.8-5.7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol><symbol id="brandmark" viewBox="0 0 40 40"><rect class="btile" width="40" height="40" rx="12"/><use href="#dackel" x="2.82" y="8.85" width="38.2" height="21.8" fill="#fff" color="#fff"/></symbol></svg>
+<header><div class="row sp"><div class="brand"><svg class="logo" aria-hidden="true"><use href="#brandmark"/></svg><b>Club Hentze</b></div><div class="row" id="hu" style="gap:2px"></div></div></header>
 <main id="v"></main>
 <nav id="nv" hidden><div id="nav"></div></nav>
 <div id="toast" role="status" aria-live="polite"></div>

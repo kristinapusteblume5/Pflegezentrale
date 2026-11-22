@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Packliste</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#f4f6f8">
+<meta name="robots" content="noindex, nofollow">
+<style>
+@font-face{font-family:'Jakarta';font-style:normal;font-display:swap;font-weight:200 800;
+ src:url(/fonts/jakarta.woff2) format('woff2-variations')}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ --bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mu:#64748b;--br:#e2e8f0;--ac:#13b394;--acs:#d7f3ec;--brand:#8b8fe8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+ --bg:#111820;--card:#19212b;--tx:#e9eff5;--mu:#94a5b8;--br:#2c3844;--ac:#2bd0ad;--acs:#133a33}}
+*,*:before,*:after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:500 17px/1.5 'Jakarta',-apple-system,system-ui,sans-serif;
+ max-width:640px;margin:0 auto;padding:0 16px 48px;-webkit-font-smoothing:antialiased;touch-action:manipulation}
+header{display:flex;align-items:center;gap:11px;padding:18px 0 6px}
+.logo{width:38px;height:38px;flex:none}
+.btile{fill:var(--brand)}
+h1{font-size:30px;line-height:1.14;letter-spacing:-.03em;font-weight:800;margin:14px 0 4px}
+.sub{color:var(--mu);font-size:16px;margin-bottom:18px}
+.sub.grund{color:var(--tx);font-weight:700;font-size:19px;margin-bottom:2px}
+.cal{display:inline-flex;align-items:center;gap:9px;margin:4px 0 20px;padding:12px 18px;border-radius:14px;
+ background:var(--card);border:1px solid var(--br);color:var(--tx);text-decoration:none;font-weight:650;font-size:17px}
+.cal svg{width:22px;height:22px;color:var(--ac)}
+.cal:active{background:var(--acs)}
+.bar{height:10px;border-radius:99px;background:var(--br);overflow:hidden;margin:4px 0 22px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:99px;transition:width .25s ease}
+ul{list-style:none;margin:0;padding:0}
+li{margin:0 0 10px}
+button.row{display:flex;align-items:center;gap:15px;width:100%;text-align:left;cursor:pointer;
+ background:var(--card);border:1px solid var(--br);border-radius:16px;padding:14px 16px;min-height:68px;
+ font:inherit;color:var(--tx);-webkit-tap-highlight-color:transparent}
+button.row:active{transform:scale(.995)}
+.box{flex:none;width:34px;height:34px;border-radius:11px;border:2.5px solid var(--br);display:grid;place-items:center}
+.box svg{width:21px;height:21px;opacity:0}
+.row.on{background:var(--acs);border-color:transparent}
+.row.on .box{background:var(--ac);border-color:var(--ac)}
+.row.on .box svg{opacity:1;color:#fff}
+.row.on .t{text-decoration:line-through;color:var(--mu)}
+.t{font-size:19px;font-weight:600;overflow-wrap:anywhere}
+.note{color:var(--mu);font-size:15px;margin-top:26px;text-align:center}
+.msg{margin:40px 0;padding:20px;background:var(--card);border:1px solid var(--br);border-radius:16px;text-align:center}
+.msg b{display:block;font-size:20px;margin-bottom:6px}
+#flash{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);
+ background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:15px;font-weight:600;
+ opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:9}
+#flash.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="dackel" viewBox="0 0 42 24">
+<path d="M9 6.4C6 6.7 3.2 7.6 2 8.5c-.9.7-.8 2 .2 2.5 1.8 1 4.1 1.4 6.8 1.4z"/>
+<path fill-rule="evenodd" d="M5.6 8.2a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0-8.8 0zM7.5 7.2a1 1 0 1 0 2 0a1 1 0 1 0-2 0z"/>
+<rect x="11.5" y="8.4" width="20" height="8" rx="4"/>
+<ellipse cx="12.3" cy="10.2" rx="2.2" ry="4" transform="rotate(8 12.3 10.2)"/>
+<rect x="13.6" y="14" width="3.2" height="7.2" rx="1.6"/><rect x="17.8" y="14" width="3.2" height="7.2" rx="1.6"/>
+<rect x="24.6" y="14" width="3.2" height="7.2" rx="1.6"/><rect x="28.2" y="14" width="3.2" height="7.2" rx="1.6"/>
+<path d="M30.4 9.8c2.9-.7 5-2.9 5.8-5.7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+</symbol>
+<symbol id="brandmark" viewBox="0 0 40 40"><rect class="btile" width="40" height="40" rx="12"/>
+<use href="#dackel" x="2.82" y="8.85" width="38.2" height="21.8" fill="#fff" color="#fff"/></symbol>
+</svg>
+<header><svg class="logo" aria-hidden="true"><use href="#brandmark"/></svg><b>Club Hentze</b></header>
+<main id="v"><div class="msg">Einen Moment …</div></main>
+<div id="flash" role="status" aria-live="polite"></div>
+<noscript><p>Diese Seite braucht JavaScript.</p></noscript>
+<script src="/liste.js"></script>
+</body>
+</html>

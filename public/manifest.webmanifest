@@ -1,10 +1,10 @@
 {
-  "name": "Pflegezentrale",
-  "short_name": "Pflege",
+  "name": "Club Hentze",
+  "short_name": "Club Hentze",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f766e",
-  "theme_color": "#0f766e",
+  "background_color": "#f4f6f8",
+  "theme_color": "#f4f6f8",
   "lang": "de",
   "icons": [
     {
@@ -17,6 +17,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
 
-const COLLECTIONS = ['tasks', 'contacts', 'appts', 'tpls', 'drafts', 'homes', 'units', 'trip', 'prop'];
+const COLLECTIONS = ['tasks', 'contacts', 'appts', 'tpls', 'drafts', 'homes', 'units', 'trip', 'prop', 'pack'];
 // Sammlungen mit genau einem Eintrag (feste ID)
 const SINGLE = { trip: 'trip', prop: 'prop' };
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
@@ -158,8 +158,14 @@ async function logActivity(db, actor, summary, collection, entityId) {
   await db.query('INSERT INTO activity (actor, summary, collection, entity_id) VALUES ($1,$2,$3,$4)', [actor, String(summary).slice(0, 300), collection || null, entityId || null]);
 }
 function feedToken(cfg) { return crypto.createHmac('sha256', cfg.secret).update('ics-feed-v1').digest('base64url'); }
+// Eigener Link fuer die Packliste: Wer ihn hat, darf abhaken, sonst nichts.
+function packToken(cfg) { return crypto.createHmac('sha256', cfg.secret).update('packliste-v1').digest('base64url'); }
+function packOk(token, cfg) {
+  const a = Buffer.from(String(token)); const b = Buffer.from(packToken(cfg));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 function feedOk(token, cfg) {
   const a = Buffer.from(String(token)); const b = Buffer.from(feedToken(cfg));
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-module.exports = { SINGLE, feedToken, feedOk, COLLECTIONS, ID_RE, HttpError, getConfig, pool, ensureSchema, sha256, sign, verify, cookies, setSession, requireAuth, person, requirePerson, clientIp, readBody, send, route, validateData, logActivity };
+module.exports = { SINGLE, feedToken, feedOk, packToken, packOk, COLLECTIONS, ID_RE, HttpError, getConfig, pool, ensureSchema, sha256, sign, verify, cookies, setSession, requireAuth, person, requirePerson, clientIp, readBody, send, route, validateData, logActivity };

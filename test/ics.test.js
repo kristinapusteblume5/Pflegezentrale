@@ -88,7 +88,7 @@ test('API: Einzeltermin nur mit Anmeldung, Feed nur mit richtigem Token', async 
   assert.equal(feed.status, 200);
   const ft = feed.json.toString('utf8');
   assert.match(ft, /Kontrolle/); assert.match(ft, /Blutabnahme/);
-  assert.match(ft, /X-WR-CALNAME:Pflegezentrale Termine/);
+  assert.match(ft, /X-WR-CALNAME:Club Hentze Termine/);
   assert.equal((await anon.api('GET', '/api/ics?feed=falsch')).status, 401);
   assert.equal((await anon.api('GET', feedPath.slice(0, -2) + 'xx')).status, 401);
   // gelöschte Termine verschwinden aus dem Abo

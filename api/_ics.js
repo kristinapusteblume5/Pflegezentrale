@@ -71,12 +71,12 @@ function event(a, byId, objs, meta, now) {
 }
 
 /** appts: [{data, rev, updated}], contacts: [{id, data}] */
-function calendar(appts, contacts, now = new Date(), name = 'Pflegezentrale Termine', extra = {}) {
+function calendar(appts, contacts, now = new Date(), name = 'Club Hentze Termine', extra = {}) {
   const byId = new Map(contacts.map((c) => [c.id, c.data]));
   const objs = { home: new Map((extra.homes || []).map((h) => [h.id, h.data])), unit: new Map((extra.units || []).map((u) => [u.id, u.data])) };
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pflegezentrale//DE', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(name)}`];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Club Hentze//DE', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(name)}`];
   for (const x of appts) { const ev = event({ ...x.data, id: x.id }, byId, objs, { rev: x.rev, updated: x.updated }, now); if (ev) lines.push(...ev); }
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n') + '\r\n';
 }
-module.exports = { calendar, nextOcc, fold, esc };
+module.exports = { calendar, nextOcc, fold, esc, utc, ymd };

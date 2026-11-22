@@ -19,7 +19,7 @@ module.exports = L.route('GET', async (req, res, cfg) => {
   const contacts = await db.query(`SELECT id, data FROM items WHERE collection='contacts' AND deleted_at IS NULL`);
   const homes = await db.query(`SELECT id, data FROM items WHERE collection='homes' AND deleted_at IS NULL`);
   const units = await db.query(`SELECT id, data FROM items WHERE collection='units' AND deleted_at IS NULL`);
-  const body = ICS.calendar(q.rows, contacts.rows, new Date(), feed !== null ? 'Pflegezentrale Termine' : 'Termin', { homes: homes.rows, units: units.rows });
+  const body = ICS.calendar(q.rows, contacts.rows, new Date(), feed !== null ? 'Club Hentze Termine' : 'Termin', { homes: homes.rows, units: units.rows });
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
   res.setHeader('Content-Disposition', `inline; filename="${feed !== null ? 'termine' : 'termin'}.ics"`);

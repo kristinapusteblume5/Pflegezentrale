@@ -2,7 +2,7 @@
   "name": "pflegezentrale",
   "version": "1.0.0",
   "private": true,
-  "description": "Gemeinsame Pflegezentrale (Web-App fuer Vercel + Postgres)",
+  "description": "Club Hentze - gemeinsame Pflegezentrale (Web-App fuer Vercel + Postgres)",
   "engines": {
     "node": "22.x"
   },

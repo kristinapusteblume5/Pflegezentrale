@@ -30,6 +30,7 @@ const ICN={
  lock:'<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/>',
  car:'<path d="M4.5 16.5v2.5h3v-2.5M16.5 16.5V19h3v-2.5M3.5 16.5h17v-4l-1.8-4.4A2 2 0 0016.9 7H7.1a2 2 0 00-1.8 1.1L3.5 12.5v4z"/><path d="M6.5 14h1M16.5 14h1"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+ chev:'<path d="M6 9.5l6 6 6-6"/>',
  share:'<path d="M12 15.5V3.5M8.3 7.2L12 3.5l3.7 3.7M5 12.5V19a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 19v-6.5"/>',
  wrench:'<path d="M20.3 4.6a4.6 4.6 0 01-5.9 5.9l-7.8 7.8a2.2 2.2 0 11-3.1-3.1l7.8-7.8a4.6 4.6 0 015.9-5.9l-2.9 2.9 1.5 2.1 2.1 1.5 2.4-3.4z"/>'
 };
@@ -43,14 +44,14 @@ const CL=['Ärzte','Organisatorisch','Wohnen Papa','Immobilie Nürnberg','Mieter
 const PHOTO='/api/photo';
 let PHOTO_POS='50% 28%',PHOTO_REV='0',photoNew=null,pherr='',phBusy=false,phDirty=false,phNat=null,phMeasured='';
 let showNewA=false,openA=null,aTab='next',aFilt='alle',apf=null,aerr='';
-let user=null,tab='aufgaben',tp='alle',tth='alle',showNew=false,showNewK=false,showDone=false,showArch=false,openT=null,kcl='alle',kq='',setTab='mail',tplSel='t1',dTab=null,del=null,kerr='',homeOpen=null,unitOpen=null,wTab='obj',iTab='over',showNewH=false,showNewU=false,newTaskFor=null,openK=null,kInline=false,kDef=null;
+let user=null,tab='aufgaben',tp='alle',tth='alle',showNew=false,showNewK=false,showDone=false,showArch=false,openT=null,kcl='alle',kq='',setTab='mail',tplSel='t1',dTab=null,del=null,kerr='',homeOpen=null,unitOpen=null,wTab='obj',iTab='over',secMail=false,secPack=false,showNewH=false,showNewU=false,newTaskFor=null,openK=null,kInline=false,kDef=null;
 const tel=t=>'tel:'+t.replace(/\s/g,'');
 // Kontakte aus der Zeit vor der Umbenennung tragen noch die alte Kategorie
 const clOf=c=>c.cl==='Demenzwohnen'?'Wohnen Papa':c.cl;
-let tasks=[],contacts=[],appts=[],tpls=[],drafts=[],logs=[],homes=[],units=[];
+let tasks=[],contacts=[],appts=[],tpls=[],drafts=[],logs=[],homes=[],units=[],pack=[];
 let trip={id:'trip',from:iso(day(30)),to:iso(day(37)),grund:''};
 let prop={id:'prop',notes:[]};
-let FEED='',CARE='',phase='loading',codeErr='',REV='',banner='';
+let FEED='',PACKLINK='',CARE='',phase='loading',codeErr='',REV='',banner='';
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
 const PENDING=[];
 const L=m=>{logs.unshift({t:new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),u:user||'System',m});PENDING.push(m);pendingToast=true};
@@ -74,6 +75,8 @@ const chips=(items,cur,key)=>`<div class="chips">${items.map(([v,l])=>`<button d
 const confirmBox=t=>`<div class="cf">${t}<div class="row" style="margin-top:10px"><button class="s dg" data-delyes="1">${ic('trash')}Löschen</button><button class="s" data-delno="1">Abbrechen</button></div></div>`;
 const h2=(t,n)=>`<h2>${t}${n===undefined?'':` <span class="n">(${n})</span>`}</h2>`;
 const empty=(t,s)=>`<div class="empty"><b>${t}</b>${s}</div>`;
+const sec=(key,title,count,open,body,extra='')=>`<div class="row sp" style="margin:20px 0 2px">
+ <button class="sech" data-sec="${key}" aria-expanded="${open}">${ic('chev')}<span>${esc(title)}</span>${count===undefined?'':`<span class="n">(${count})</span>`}</button>${open?extra:''}</div>${open?body:''}`;
 const listOf=(a,fb)=>a.length?`<div class="list">${a.join('')}</div>`:fb;
 const sheet=(title,body,foot)=>`<div class="shbg" data-closesheet="1"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shh"><b>${esc(title)}</b><button class="ic" data-closesheet="1" aria-label="Schließen">${ic('x')}</button></div><div class="shb">${body}</div><div class="shf">${foot}</div></div>`;
 function closeSheets(){showNew=showNewK=showNewA=showNewH=showNewU=false;openA=null;kInline=false;kDef=null;newTaskFor=null;aerr='';kerr='';apf=null;del=null}
@@ -249,6 +252,14 @@ function kSheet(){if(!showNewK)return '';
  <div class="err mu" style="margin-top:10px">${esc(kerr)}</div>`,`<button class="p" data-addk="1">Kontakt speichern</button>`)}
 
 function vcard(c){return ['BEGIN:VCARD','VERSION:3.0',`FN:${c.n}`,c.r&&c.r!=='–'?`TITLE:${c.r}`:'',c.t?`TEL;TYPE=voice:${c.t}`:'',c.m?`EMAIL:${c.m}`:'',c.note?`NOTE:${c.note}`:'',`CATEGORIES:${clOf(c)}`,'END:VCARD'].filter(Boolean).join('\r\n')}
+async function sharePack(){
+ const url=location.origin+PACKLINK,n=days();
+ const kopf=[trip.grund.trim()||'Unsere Reise',n?`${fmt(trip.from)} bis ${fmt(trip.to)} (${n} Tage)`:''].filter(Boolean).join('\n');
+ const text=`${kopf}\n\nHier ist die Packliste zum Abhaken:`;
+ const copy=async()=>{try{await navigator.clipboard.writeText(`${text}\n${url}`);toast('Text kopiert')}catch(_){toast('Teilen geht auf diesem Gerät nicht')}};
+ try{if(navigator.share){await navigator.share({title:'Packliste',text,url});return}await copy()}
+ catch(e){if(e&&e.name==='AbortError')return;await copy()}}
+
 async function shareContact(c){const text=[c.n,c.r&&c.r!=='–'?c.r:'',c.t,c.m,c.note].filter(Boolean).join('\n');
  const copy=async()=>{try{await navigator.clipboard.writeText(text);toast('Kontakt kopiert')}catch(_){toast('Teilen geht auf diesem Gerät nicht')}};
  try{
@@ -280,13 +291,24 @@ function draftsUI(){if(!drafts.length)return empty('Keine Entwürfe','Welche E-M
  <div class="card"><div class="row sp"><b>${esc(d.name)}</b><span class="badge">${d.s}</span></div><div class="mu ${d.ok?'':'warn'}" style="margin-top:2px">An: ${esc(d.to)}</div>
  <label for="b${i}">Betreff</label><input id="b${i}" data-subj="${i}" value="${esc(d.sub)}"><label for="x${i}">Text</label><textarea id="x${i}" data-body="${i}">${esc(d.body)}</textarea>
  <div class="row" style="margin-top:12px"><button class="s" data-cp="${i}">${ic('copy')}Kopieren</button><button class="s" data-sent="${i}">${ic('check')}Als gesendet markieren</button></div></div>`}
+function packBlock(){const done=pack.filter(x=>x.done).length;
+ return `${pack.length?`<div class="bar"><i style="width:${Math.round(done/pack.length*100)}%"></i></div>`:''}
+ ${pack.length?`<div class="list">${pack.map(x=>`<div class="card row sp" style="flex-wrap:nowrap;gap:10px">
+   <label class="ck" style="margin:0;flex:1;min-width:0"><input type="checkbox" data-packdone="${x.id}" ${x.done?'checked':''}><span style="${x.done?'text-decoration:line-through;color:var(--mu)':''}">${esc(x.t)}</span></label>
+   <button class="ic" data-packdel="${x.id}" aria-label="${esc(x.t)} entfernen">${ic('trash')}</button></div>`).join('')}</div>`
+  :empty('Noch nichts auf der Liste',`Trage ein, was mit soll. ${esc(CARE)} kann die Liste dann über einen Link abhaken, ganz ohne Anmeldung.`)}
+ <div class="card"><div class="row" style="flex-wrap:nowrap"><input id="pk_t" placeholder="Was soll mit?" aria-label="Neuer Eintrag"><button class="p s" data-packadd="1">${ic('plus')}Hinzufügen</button></div></div>`}
+
 function vTrip(){const n=days();
  return `<div class="card c2" style="background:var(--f);border-color:transparent"><div class="fg"><div><label style="margin-top:0" for="tf">Reisebeginn</label><input id="tf" type="date" value="${trip.from}"></div><div><label style="margin-top:0" for="tt">Reiseende</label><input id="tt" type="date" value="${trip.to}"></div></div>
  <label for="tg">Grund (optional)</label><input id="tg" value="${esc(trip.grund)}" placeholder="z. B. Familienbesuch, Kur">
  <div class="mu" style="margin-top:10px">${n?`Zeitraum: <b>${n} Tage</b>`:'<span class="err">Bitte gültigen Zeitraum wählen</span>'}</div></div>
- <div class="row sp">${h2('E-Mail-Entwürfe')}<button class="s gh" data-tab="settings" data-set="mail">${ic('pen')}Vorlagen ändern</button></div>
- ${draftsUI()}
- <div class="mu" style="margin-top:10px">Es wird nichts versendet. „Gesendet“ markiert ihr selbst.</div>`}
+ ${n?`<a class="call alt" href="/api/reise" style="margin-top:2px">${ic('calx')}Reise in den Kalender</a>`:''}
+ ${sec('mail','E-Mail-Entwürfe',drafts.length,secMail,
+   draftsUI()+`<div class="mu" style="margin-top:10px">Es wird nichts versendet. „Gesendet“ markiert ihr selbst.</div>`,
+   `<button class="s gh" data-tab="settings" data-set="mail">${ic('pen')}Vorlagen</button>`)}
+ ${sec('pack','Packliste',pack.length?`${pack.filter(x=>x.done).length}/${pack.length}`:undefined,secPack,packBlock(),
+   pack.length?`<button class="s" data-packshare="1">${ic('share')}An ${esc(CARE)}</button>`:'')}`}
 
 /* ---------- Wohnen Papa ---------- */
 function vWohnen(){
@@ -355,8 +377,8 @@ function vSet(){const head=tabs([['mail','E-Mail-Entwürfe'],['kal','Kalender'],
  if(setTab==='foto'){measurePhoto(photoSrc());return `${head}<div class="card"><b>Foto von ${esc(CARE)}</b>
   <div class="mu" style="margin:3px 0 12px">Zieh das Bild im Rahmen, bis das Gesicht gut sitzt. So erscheint es auf dem Startbildschirm.</div>
   <div class="hero phbox" id="phbox" style="${heroBg(photoSrc(),PHOTO_POS)}"><div><div class="hn">${esc(CARE)}</div><div class="hs">Alles für den Papa, alles für den Club.</div></div></div>
-  <input type="file" id="ph_file" accept="image/*" hidden>
-  <div class="row" style="margin-top:14px"><button class="s" data-phpick="1">${ic('user')}Anderes Foto</button>
+  <input type="file" id="ph_file" accept="image/*" class="filein">
+  <div class="row" style="margin-top:14px"><label class="btn" for="ph_file">${ic('user')}Anderes Foto</label>
   <button class="p s" data-phsave="1" ${phBusy?'disabled':''}>${phBusy?'Speichert …':'Speichern'}</button>
   ${photoNew?`<button class="s gh" data-phcancel="1">Verwerfen</button>`:''}</div>
   <div class="err mu">${esc(pherr)}</div></div>
@@ -377,7 +399,7 @@ function vSet(){const head=tabs([['mail','E-Mail-Entwürfe'],['kal','Kalender'],
 /* ---------- Einstiegsbildschirme ---------- */
 function vLogin(){return `<div style="margin-top:64px"><h1 class="pt" style="font-size:var(--f8)">Wer bist du?</h1><div class="lead">Danach siehst du deine Aufgaben. Das lässt sich jederzeit oben ändern.</div>
  <div class="row" style="flex-direction:column;align-items:stretch;gap:10px">${PE.map((p,i)=>`<button class="p" style="min-height:54px;justify-content:flex-start;gap:12px" data-login="${esc(p)}"><span class="av a${i+1}" style="width:28px;height:28px;font-size:13px;border:0">${esc(p[0])}</span>${esc(p)}</button>`).join('')}</div></div>`}
-function vCode(){return `<div style="margin-top:64px"><h1 class="pt" style="font-size:var(--f8)">Pflegezentrale</h1><div class="lead">Bitte den Familiencode eingeben. Danach bleibt dieses Gerät angemeldet.</div>
+function vCode(){return `<div style="margin-top:56px"><svg class="logo big" aria-hidden="true"><use href="#brandmark"/></svg><h1 class="pt" style="font-size:var(--f8);margin-top:10px">Club Hentze</h1><div class="lead">Bitte den Familiencode eingeben. Danach bleibt dieses Gerät angemeldet.</div>
  <div class="card"><label style="margin-top:0" for="fc">Familiencode</label><input id="fc" type="password" autocomplete="current-password" aria-label="Familiencode"><button class="p" id="fcgo" style="margin-top:14px;width:100%;min-height:48px">Öffnen</button><div class="err mu" style="margin-top:10px" role="alert">${esc(codeErr)}</div></div></div>`}
 const vErr=()=>`<div style="margin-top:64px">${empty('Die Daten konnten nicht geladen werden','Prüfe die Verbindung und versuche es noch einmal.')}<button class="p" data-reload="1" style="margin-top:4px">Neu laden</button></div>`;
 
@@ -459,9 +481,14 @@ document.addEventListener('click',e=>{const cs=e.target.closest('[data-closeshee
   if(k==='h'){const h=homes.find(x=>x.id===id);homes.splice(homes.indexOf(h),1);tasks.forEach(t=>{if(t.link&&t.link.k==='home'&&t.link.id===id)delete t.link});homeOpen=null;L(`Wohnobjekt gelöscht: ${h.n}`)}
   if(k==='u'){const u=units.find(x=>x.id===id);units.splice(units.indexOf(u),1);tasks.forEach(t=>{if(t.link&&t.link.k==='unit'&&t.link.id===id)delete t.link});unitOpen=null;L(`Nutzer gelöscht: ${u.n}`)}
   del=null;return render()}
- if(d.phpick){const f=$('#ph_file');if(f)f.click();return}
  if(d.phcancel){photoNew=null;pherr='';phDirty=false;phNat=null;reload();return render()}
  if(d.phsave){photoSave('POST');return}
+ if(d.packadd){const t=$('#pk_t').value.trim();if(!t)return;
+  pack.push({id:'p'+uid(),t,done:false});L(`Packliste: ${t}`);return render()}
+ if(d.packdel){const x=pack.find(y=>y.id===d.packdel);if(!x)return;
+  pack.splice(pack.indexOf(x),1);L(`Packliste gestrichen: ${x.t}`);return render()}
+ if(d.packshare){sharePack();return}
+ if(d.sec){if(d.sec==='mail')secMail=!secMail;if(d.sec==='pack')secPack=!secPack;return render()}
  if(d.newt){const id='t'+uid();tpls.push({id,n:'Neue Vorlage',on:false,to:'',sub:'',body:''});tplSel=id;L('Vorlage angelegt');return render()}
  if(d.addk){const v=i=>$('#'+i).value.trim(),n=v('nk_n'),t=v('nk_t');if(!n||!t){kerr='Bitte Name und Telefonnummer eintragen.';return render()}
   const cl=$('#nk_cl').value,c={id:'k'+uid(),n,r:v('nk_r')||'–',cl,t};if(v('nk_m'))c.m=v('nk_m');if(v('nk_note'))c.note=v('nk_note');
@@ -508,6 +535,7 @@ document.addEventListener('change',e=>{const t=e.target,id=t.id||'';
  if(id==='ph_file'){loadPhoto(t.files&&t.files[0]);t.value='';return}
  if(id==='ap_rep'){readForm();render();return}
  if(id==='ap_art'){readForm();if(!contactsForArt(apf.art,'').some(c=>c.id===apf.arzt))apf.arzt='';apf.link='';render();return}
+ if(t.dataset.packdone){const x=pack.find(y=>y.id===t.dataset.packdone);if(x){x.done=t.checked;L(`${x.done?'Eingepackt':'Wieder offen'}: ${x.t}`);render()}return}
  if(t.dataset.hin){const a=appts.find(x=>x.id===t.dataset.hin);a.hin=t.value;L(`Begleitung „${a.what}“: ${hinLabel(t.value)}`);render()}
  if(id.startsWith('hf_')){const h=homes.find(x=>x.id===homeOpen),f={hf_status:'status',hf_n:'n',hf_art:'art',hf_adr:'adr',hf_kosten:'kosten',hf_beschr:'beschr'}[id];
   if(f==='status'&&t.value!==h.status){(h.notes=h.notes||[]).push({u:user,d:new Date(),t:`Status: ${h.status} → ${t.value}`,s:t.value});L(`Wohnobjekt „${h.n}“: ${h.status} → ${t.value}`)}
@@ -522,16 +550,16 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='kq'){kq=t.valu
 
 // ===== Speicherung auf dem Server =====
 const REVS={},SNAP={},CRE={};
-const COLS={tasks:()=>tasks,contacts:()=>contacts,appts:()=>appts,tpls:()=>tpls,drafts:()=>drafts,homes:()=>homes,units:()=>units,trip:()=>[trip],prop:()=>[prop]};
+const COLS={tasks:()=>tasks,contacts:()=>contacts,appts:()=>appts,tpls:()=>tpls,drafts:()=>drafts,homes:()=>homes,units:()=>units,pack:()=>pack,trip:()=>[trip],prop:()=>[prop]};
 let syncing=false,again=false,timer=null;
 async function api(method,url,body){try{const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-Requested-With':'pz','X-Person':user||''},body:body===undefined?undefined:JSON.stringify(body),credentials:'same-origin'});let j=null;try{j=await r.json()}catch(_){}return{ok:r.ok,status:r.status,json:j}}catch(e){return{ok:false,status:0,json:null}}}
 function applyState(s){
- CARE=s.config.careName;FEED=s.config.feed||'';
+ CARE=s.config.careName;FEED=s.config.feed||'';PACKLINK=s.config.packLink||'';
  if(s.config.photoPos&&!phDirty)PHOTO_POS=s.config.photoPos;if(s.config.photoRev)PHOTO_REV=s.config.photoRev;PE.splice(0,PE.length,...s.config.people);REV=s.rev;
  for(const c in COLS){REVS[c]=new Map();CRE[c]=new Map();SNAP[c]=new Map()}
  const load=c=>s.items[c].map(x=>{const o=x.data;o.id=x.id;if(Array.isArray(o.notes))o.notes.forEach(n=>n.d=new Date(n.d));REVS[c].set(x.id,x.rev);CRE[c].set(x.id,x.created);return o});
  tasks=load('tasks').sort((a,b)=>new Date(CRE.tasks.get(b.id))-new Date(CRE.tasks.get(a.id)));
- contacts=load('contacts');appts=load('appts');tpls=load('tpls');drafts=load('drafts');homes=load('homes');units=load('units');
+ contacts=load('contacts');appts=load('appts');tpls=load('tpls');drafts=load('drafts');homes=load('homes');units=load('units');pack=load('pack');
  const tr=s.items.trip[0];if(tr){Object.keys(trip).forEach(k=>delete trip[k]);Object.assign(trip,tr.data);REVS.trip.set('trip',tr.rev)}
  const pr=s.items.prop[0];if(pr){Object.keys(prop).forEach(k=>delete prop[k]);Object.assign(prop,pr.data);prop.notes=(prop.notes||[]).map(n=>({...n,d:new Date(n.d)}));REVS.prop.set('prop',pr.rev)}
  logs=s.activity.map(a=>({t:new Date(a.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),u:a.actor||'System',m:a.summary}));

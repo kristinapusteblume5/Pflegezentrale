@@ -33,5 +33,5 @@ module.exports = L.route('GET', async (req, res, cfg) => {
   const act = await db.query(`SELECT at, actor, summary FROM activity ORDER BY id DESC LIMIT 60`);
   const pm = await db.query("SELECT key, value FROM meta WHERE key IN ('photo_pos', 'photo_rev')");
   const p = Object.fromEntries(pm.rows.map((r) => [r.key, r.value]));
-  L.send(res, 200, { rev: stamp, config: { people: cfg.people, careName: cfg.careName, feed: '/api/ics?feed=' + L.feedToken(cfg), photoPos: p.photo_pos || '50% 28%', photoRev: p.photo_rev || '0' }, items: out, activity: act.rows });
+  L.send(res, 200, { rev: stamp, config: { people: cfg.people, careName: cfg.careName, feed: '/api/ics?feed=' + L.feedToken(cfg), packLink: '/liste?t=' + L.packToken(cfg), photoPos: p.photo_pos || '50% 28%', photoRev: p.photo_rev || '0' }, items: out, activity: act.rows });
 });

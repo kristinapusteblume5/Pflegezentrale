@@ -1,4 +1,4 @@
-# Pflegezentrale (Version 1)
+# Club Hentze — gemeinsame Pflegezentrale
 
 Eine einfache gemeinsame Web-App für Aufgaben, Termine, Kontakte und E-Mail-Entwürfe rund um die Pflege von Dieter. Läuft im Handy-Browser und lässt sich wie eine App auf den Home-Bildschirm legen.
 
@@ -14,7 +14,7 @@ Alle sehen dieselben Daten. Wer man ist, wählt man in der App („Wer bist du?�
 
 ### 1. GitHub: Dateien ablegen
 1. Konto auf github.com anlegen und oben rechts **New repository** wählen.
-2. Name z. B. `pflegezentrale`, **Private** auswählen (wichtig, im Projekt liegt das Foto), **Create repository**.
+2. Name z. B. `club-hentze`, **Private** auswählen (wichtig, im Projekt liegt das Foto), **Create repository**.
 3. Dieses ZIP auf dem Computer entpacken. Im neuen Repository auf **uploading an existing file** klicken und den **Inhalt** des entpackten Ordners hineinziehen (nicht den Ordner selbst). Unten **Commit changes**.
 
 ### 2. Vercel: die App veröffentlichen
@@ -53,6 +53,7 @@ Variablen wirken erst nach einem neuen Deployment: **Deployments → die oberste
 
 ## Gut zu wissen
 
+- **Packliste teilen:** Reiter Urlaub → Packliste → „Teilen“. Der Link führt auf eine eigene Seite, auf der nur die Packliste steht. Wer ihn hat, kann abhaken, aber nichts anlegen, umbenennen oder löschen und nichts anderes aus der App sehen. Kein Konto und kein Familiencode nötig — gedacht für Dieter selbst. Zum Sperren des Links `SESSION_SECRET` ändern (das sperrt auch den Kalender-Link).
 - **Foto ändern:** In der App über den Stift im Foto oder Einstellungen → Foto. Das Bild wird im Browser verkleinert und in der Datenbank gespeichert, der Bildausschnitt lässt sich im Rahmen zurechtziehen. „Zurücksetzen“ bringt das mitgelieferte `private/dieter.jpg` zurück. Ausgeliefert wird das Foto nur nach Eingabe des Familiencodes; `private/dieter.jpg` steht aber im Repository (daher **privat** lassen).
 - **Löschen:** Gelöschte Einträge verschwinden aus der App, bleiben aber zunächst in der Datenbank. Endgültig entfernen: in Neon die SQL-Konsole öffnen und `DELETE FROM items WHERE deleted_at IS NOT NULL;` ausführen.
 - **Code ändern oder sperren:** `FAMILY_CODE` ändern und neu veröffentlichen. Geräte, die schon angemeldet sind, bleiben bis zu 30 Tage angemeldet. Um alle sofort abzumelden, zusätzlich `SESSION_SECRET` ändern.
