@@ -30,6 +30,8 @@ const ICN={
  lock:'<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/>',
  car:'<path d="M4.5 16.5v2.5h3v-2.5M16.5 16.5V19h3v-2.5M3.5 16.5h17v-4l-1.8-4.4A2 2 0 0016.9 7H7.1a2 2 0 00-1.8 1.1L3.5 12.5v4z"/><path d="M6.5 14h1M16.5 14h1"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+ undo:'<path d="M3.4 11.6a8.6 8.6 0 1 1 2.6 6.4"/><path d="M3.2 6.4v5.4h5.4"/>',
+ clock:'<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2"/>',
  chev:'<path d="M6 9.5l6 6 6-6"/>',
  share:'<path d="M12 15.5V3.5M8.3 7.2L12 3.5l3.7 3.7M5 12.5V19a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 19v-6.5"/>',
  wrench:'<path d="M20.3 4.6a4.6 4.6 0 01-5.9 5.9l-7.8 7.8a2.2 2.2 0 11-3.1-3.1l7.8-7.8a4.6 4.6 0 015.9-5.9l-2.9 2.9 1.5 2.1 2.1 1.5 2.4-3.4z"/>'
@@ -46,10 +48,31 @@ let PHOTO_POS='50% 28%',PHOTO_REV='0',photoNew=null,pherr='',phBusy=false,phDirt
 let showNewA=false,openA=null,aTab='next',aFilt='alle',apf=null,aerr='';
 let user=null,tab='aufgaben',tp='alle',tth='alle',showNew=false,showNewK=false,showDone=false,showArch=false,openT=null,kcl='alle',kq='',setTab='mail',tplSel='t1',dTab=null,del=null,kerr='',homeOpen=null,unitOpen=null,wTab='obj',iTab='over',secMail=false,secPack=false,showNewH=false,showNewU=false,newTaskFor=null,openK=null,kInline=false,kDef=null;
 const tel=t=>'tel:'+t.replace(/\s/g,'');
+const maps=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a);
+const mapLink=a=>`<a class="call alt mail" href="${maps(a)}" target="_blank" rel="noopener noreferrer">${ic('pin')}${esc(a)}</a>`;
 // Kontakte aus der Zeit vor der Umbenennung tragen noch die alte Kategorie
 const clOf=c=>c.cl==='Demenzwohnen'?'Wohnen Papa':c.cl;
+// Bei einem Arzt sucht man die Fachrichtung, nicht den Namen - also steht sie oben
+const rolleZuerst=c=>clOf(c)==='Ärzte'&&c.r&&c.r!=='–';
+const kTitel=c=>rolleZuerst(c)?c.r:c.n;
+const kUnter=c=>rolleZuerst(c)?c.n:(c.r==='–'?'':c.r);
+const kZeile=c=>rolleZuerst(c)?`${c.r} · ${c.n}`:`${c.n}${c.r&&c.r!=='–'?' · '+c.r:''}`;
 let tasks=[],contacts=[],appts=[],tpls=[],drafts=[],logs=[],homes=[],units=[],pack=[];
+const PKAT=[['an','Anziehsachen'],['tech','Technik'],['kos','Kosmetik'],['son','Sonstiges']];
+const pkatOf=x=>PKAT.some(k=>k[0]===x.k)?x.k:'son';
+const pkLabel=k=>(PKAT.find(x=>x[0]===k)||['','Sonstiges'])[1];
+let pkOpen={an:true,tech:true,kos:true,son:true};
 let trip={id:'trip',from:iso(day(30)),to:iso(day(37)),grund:''};
+const PACKMSG=`Hallo Papa,
+
+hier ist deine Packliste zum Abhaken:
+{link}
+
+Sie gilt für die Zeit vom {von} bis {bis}.
+{grund}
+Du kannst sie am Handy öffnen und antippen, was schon im Koffer ist. Wir sehen das dann auch.
+
+Liebe Grüße`;
 let prop={id:'prop',notes:[]};
 let FEED='',PACKLINK='',CARE='',phase='loading',codeErr='',REV='',banner='';
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -95,7 +118,7 @@ function addU(s,n,u){const x=new Date(s);if(u==='w'){x.setDate(x.getDate()+7*n);
  const m=u==='y'?12*n:n,dd=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+m);x.setDate(Math.min(dd,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x}
 function nextOcc(a,from=day(0)){const s=new Date(a.date+'T00:00');if(!a.rep)return s>=from?s:null;let k=0,c=s;while(c<from&&k<600){k++;c=addU(s,a.rep.n*k,a.rep.u)}return c>=from?c:null}
 const upcoming=()=>appts.map(a=>({a,occ:nextOcc(a)})).filter(x=>x.occ).sort((x,y)=>x.occ-y.occ||(x.a.time||'').localeCompare(y.a.time||''));
-const arztName=a=>a.arzt?(contacts.find(c=>c.id===a.arzt)||{n:'(Kontakt gelöscht)'}).n:(linkTarget(a.link)||{n:artLabel(artOf(a))}).n;
+const arztName=a=>{if(a.arzt){const c=contacts.find(x=>x.id===a.arzt);return c?kZeile(c):'(Kontakt gelöscht)'}return (linkTarget(a.link)||{n:artLabel(artOf(a))}).n};
 const dueRem=()=>upcoming().filter(x=>x.a.rem>0&&dayDiff(x.occ)<=x.a.rem);
 const apfNew=()=>({art:'arzt',arzt:'',what:'',date:iso(day(14)),time:'09:00',rep:'none',n:'6',u:'m',rem:'7',note:'',hin:'offen',link:''});
 const apfFrom=a=>({art:artOf(a),arzt:a.arzt||'',what:a.what,date:a.date,time:a.time||'',rep:repKey(a.rep),n:a.rep?String(a.rep.n):'6',u:a.rep?a.rep.u:'m',rem:String(a.rem||0),note:a.note||'',hin:a.hin||'offen',link:a.link?a.link.k+':'+a.link.id:''});
@@ -116,7 +139,7 @@ function apFields(f){const docs=contactsForArt(f.art,f.arzt);
  const lk=f.art==='wohnen'?`<label for="ap_link">Wohnobjekt (optional)</label><select id="ap_link"><option value="">– keins –</option>${homes.slice().sort(byName).map(h=>`<option value="home:${h.id}" ${f.link==='home:'+h.id?'selected':''}>${esc(h.n)}</option>`).join('')}</select>`
   :f.art==='immo'?`<label for="ap_link">Nutzer / Wohnung (optional)</label><select id="ap_link"><option value="">– keine –</option>${units.slice().sort(byName).map(u=>`<option value="unit:${u.id}" ${f.link==='unit:'+u.id?'selected':''}>${esc(u.n)}</option>`).join('')}</select>`:'';
  return `<label for="ap_art">Art des Termins</label><select id="ap_art">${ART.map(([k,l])=>`<option value="${k}" ${k===f.art?'selected':''}>${esc(l)}</option>`).join('')}</select>
- <label for="ap_arzt">${f.art==='arzt'?'Arzt (Kontakt)':'Kontakt (optional)'}</label><div class="row" style="flex-wrap:nowrap"><select id="ap_arzt"><option value="">${f.art==='arzt'?'– bitte wählen –':'– keiner –'}</option>${CL.map(cl=>{const x=docs.filter(c=>clOf(c)===cl).sort(byName);return x.length?`<optgroup label="${cl}">${x.map(c=>`<option value="${c.id}" ${c.id===f.arzt?'selected':''}>${esc(c.n)} · ${esc(c.r)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="s" data-goarzt="1" style="white-space:nowrap">${ic('plus')}Kontakt</button></div>
+ <label for="ap_arzt">${f.art==='arzt'?'Arzt (Kontakt)':'Kontakt (optional)'}</label><div class="row" style="flex-wrap:nowrap"><select id="ap_arzt"><option value="">${f.art==='arzt'?'– bitte wählen –':'– keiner –'}</option>${CL.map(cl=>{const x=docs.filter(c=>clOf(c)===cl).sort(byName);return x.length?`<optgroup label="${cl}">${x.map(c=>`<option value="${c.id}" ${c.id===f.arzt?'selected':''}>${esc(kZeile(c))}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="s" data-goarzt="1" style="white-space:nowrap">${ic('plus')}Kontakt</button></div>
  ${lk}
  <label for="ap_what">Anlass</label><input id="ap_what" value="${esc(f.what)}" placeholder="${f.art==='arzt'?'z. B. Kontrolle, Check-up':f.art==='wohnen'?'z. B. Besichtigung, Probewohnen':'z. B. Besichtigung, Übergabe'}">
  <div class="fg"><div><label for="ap_date">Datum</label><input id="ap_date" type="date" value="${f.date}"></div><div><label for="ap_time">Uhrzeit</label><input id="ap_time" type="time" value="${f.time}"></div></div>
@@ -139,7 +162,7 @@ function acard(a,occ,feat){const dd=dayDiff(occ),due=a.rem>0&&dd>=0&&dd<=a.rem,d
  rl=(REM.find(r=>r[0]===String(a.rem))||[])[1],tgt=linkTarget(a.link),hv=a.hin||'offen',nh=needsHin(a),k=artOf(a);
  const when=[dl(occ),a.time||'',a.rep?repLabel(a.rep).toLowerCase():''].filter(Boolean).join(' · ');
  const place=a.link?esc(tgt?tgt.n+(tgt.adr?' · '+tgt.adr:''):'(gelöscht)'):'';
- const meta=place||(doc?esc(doc.n+' · '+doc.r):(a.arzt?'(Kontakt gelöscht)':''));
+ const meta=place||(doc?esc(kZeile(doc)+(doc.adr?' · '+doc.adr:'')):(a.arzt?'(Kontakt gelöscht)':''));
  return `<div class="blk tk k-${k}${feat?' big':''}${due?' due':''}${dd<0?' old':''}" data-opena="${a.id}">
  <div class="row sp" style="flex-wrap:nowrap;gap:10px;align-items:flex-start">
   <div class="apt">${esc(a.what)}</div>${dd>=0?`<span class="rel">${rel(dd)}</span>`:''}</div>
@@ -202,7 +225,7 @@ function notesBlock(o,key,ph){const l=o.notes||[];
  `<div class="card"><textarea id="nn_t" style="min-height:84px" placeholder="${esc(ph)}" aria-label="Neue Notiz"></textarea><button class="p s" data-addnote="${key}" style="margin-top:10px">Eintrag speichern</button></div>`}
 function contactBlock(o,key){const ids=o.contacts||[],items=ids.map(i=>contacts.find(c=>c.id===i)).filter(Boolean);
  return h2('Kontakte',items.length)+listOf(items.map(c=>`<div class="card row sp" style="flex-wrap:nowrap"><div style="min-width:0"><b>${esc(c.n)}</b><div class="mu">${esc(c.r)}</div></div><div class="row" style="gap:2px;flex-wrap:nowrap">${call(c)}<button class="ic" data-unlink="${key}|${c.id}" aria-label="Verknüpfung zu ${esc(c.n)} entfernen">${ic('x')}</button></div></div>`),empty('Noch keine verknüpft','Unten einen Kontakt auswählen und verknüpfen.'))+
- `<div class="row" style="flex-wrap:nowrap;margin-top:8px"><select id="lk_sel" aria-label="Kontakt verknüpfen"><option value="">Kontakt verknüpfen …</option>${CL.map(cl=>{const x=contacts.filter(c=>clOf(c)===cl&&!ids.includes(c.id)).sort(byName);return x.length?`<optgroup label="${cl}">${x.map(c=>`<option value="${c.id}">${esc(c.n)} · ${esc(c.r)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="s" data-link="${key}">${ic('link')}Verknüpfen</button></div>`}
+ `<div class="row" style="flex-wrap:nowrap;margin-top:8px"><select id="lk_sel" aria-label="Kontakt verknüpfen"><option value="">Kontakt verknüpfen …</option>${CL.map(cl=>{const x=contacts.filter(c=>clOf(c)===cl&&!ids.includes(c.id)).sort(byName);return x.length?`<optgroup label="${cl}">${x.map(c=>`<option value="${c.id}">${esc(kZeile(c))}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="s" data-link="${key}">${ic('link')}Verknüpfen</button></div>`}
 function taskBlock(k,id,th,list){const key=`${k}:${id}:${th}`,ts=list||tasksFor(k,id);
  return `<div class="row sp">${h2('Aufgaben',ts.filter(t=>t.st!==3).length+' offen')}<button class="s" data-nt="${key}">${newTaskFor===key?'Abbrechen':ic('plus')+'Aufgabe'}</button></div>${newTaskFor===key?`<div class="card"><input id="nt2" placeholder="Was ist zu tun?" aria-label="Aufgabe"><div class="row" style="margin-top:10px;flex-wrap:nowrap"><select id="nt2w" aria-label="Zuständig">${opts(WHO(),user)}</select><button class="p s" data-addt2="${key}">Anlegen</button></div></div>`:''}${ts.length?ts.map(trow).join(''):empty('Keine Aufgaben','Was hier offen ist, taucht auch in der Aufgabenliste auf.')}`}
 
@@ -242,25 +265,52 @@ function vTasks(){const base=tasks.filter(t=>!t.arch&&(tp==='alle'||t.who===tp||
 
 /* ---------- Kontakte ---------- */
 function kSheet(){if(!showNewK)return '';
- return sheet('Neuer Kontakt',`<label for="nk_n">Name</label><input id="nk_n">
+ return sheet('Neuer Kontakt',` <div class="card" style="margin:0 0 4px;padding:12px;background:var(--sunk);border-color:transparent;box-shadow:none"><label for="nk_maps" style="margin-top:0">Aus Google Maps übernehmen</label><div class="row" style="flex-wrap:nowrap"><input id="nk_maps" placeholder="Link einfügen" autocomplete="off" inputmode="url"><button class="s" data-maps="nk">${ic('pin')}Übernehmen</button></div><div class="mu" id="nk_mapserr" style="margin-top:7px">In Google Maps auf „Teilen“ tippen und den Link hier einsetzen. Name und Adresse werden eingetragen, Telefon und Öffnungszeiten nicht.</div></div>
+ <label for="nk_n">Name</label><input id="nk_n">
  <label for="nk_r">Funktion</label><input id="nk_r" placeholder="z. B. Hausarzt, Hausmeister, Mieter Wohnung 3">
  <label for="nk_cl">Kategorie</label><select id="nk_cl">${opts(CL,kDef||(kcl==='alle'?CL[0]:kcl))}</select>
  <label for="nk_t">Telefon</label><input id="nk_t" type="tel">
  <label for="nk_m">E-Mail (optional)</label><input id="nk_m" type="email" placeholder="name@beispiel.de">
+ <label for="nk_adr">Adresse (optional)</label><input id="nk_adr" placeholder="Straße, PLZ Ort">
+ <label for="nk_oz">Öffnungszeiten (optional)</label><textarea id="nk_oz" style="min-height:70px" placeholder="Mo–Fr 8–12&#10;Di, Do 15–18"></textarea>
  <label for="nk_note">Notiz (optional)</label><input id="nk_note" placeholder="z. B. nur vormittags erreichbar">
  ${kInline?'<div class="mu" style="margin-top:10px">Der Kontakt wird nach dem Speichern gleich in den Termin eingetragen.</div>':''}
  <div class="err mu" style="margin-top:10px">${esc(kerr)}</div>`,`<button class="p" data-addk="1">Kontakt speichern</button>`)}
 
-function vcard(c){return ['BEGIN:VCARD','VERSION:3.0',`FN:${c.n}`,c.r&&c.r!=='–'?`TITLE:${c.r}`:'',c.t?`TEL;TYPE=voice:${c.t}`:'',c.m?`EMAIL:${c.m}`:'',c.note?`NOTE:${c.note}`:'',`CATEGORIES:${clOf(c)}`,'END:VCARD'].filter(Boolean).join('\r\n')}
-async function sharePack(){
- const url=location.origin+PACKLINK,n=days();
- const kopf=[trip.grund.trim()||'Unsere Reise',n?`${fmt(trip.from)} bis ${fmt(trip.to)} (${n} Tage)`:''].filter(Boolean).join('\n');
- const text=`${kopf}\n\nHier ist die Packliste zum Abhaken:`;
- const copy=async()=>{try{await navigator.clipboard.writeText(`${text}\n${url}`);toast('Text kopiert')}catch(_){toast('Teilen geht auf diesem Gerät nicht')}};
- try{if(navigator.share){await navigator.share({title:'Packliste',text,url});return}await copy()}
+const vesc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+function vcard(c){
+ const notiz=[c.oz?'Öffnungszeiten: '+c.oz:'',c.note||''].filter(Boolean).join('\n');
+ return ['BEGIN:VCARD','VERSION:3.0',`FN:${vesc(c.n)}`,c.r&&c.r!=='–'?`TITLE:${vesc(c.r)}`:'',
+  c.t?`TEL;TYPE=voice:${vesc(c.t)}`:'',c.m?`EMAIL:${vesc(c.m)}`:'',
+  c.adr?`ADR;TYPE=work:;;${vesc(c.adr)};;;;`:'',c.adr?`LABEL;TYPE=work:${vesc(c.adr)}`:'',
+  notiz?`NOTE:${vesc(notiz)}`:'',`CATEGORIES:${vesc(clOf(c))}`,'END:VCARD'].filter(Boolean).join('\r\n')}
+function packText(){const n=days();
+ return fill((trip.msg||PACKMSG),{link:location.origin+PACKLINK,von:n?fmt(trip.from):'',bis:n?fmt(trip.to):'',
+  tage:n||'',grund:trip.grund.trim(),papa:CARE}).replace(/\n{3,}/g,'\n\n').trim()}
+async function mapsFill(pre){
+ const f=$('#'+pre+'_maps'),b=$(`[data-maps="${pre}"]`),e=$('#'+pre+'_mapserr');
+ if(!f||!b||!e)return;
+ const u=f.value.trim();
+ if(!u){e.textContent='Bitte zuerst den Link einfügen.';return}
+ const vorher=b.innerHTML;b.disabled=true;b.textContent='Liest …';e.textContent='';
+ const r=await api('GET','/api/maps?u='+encodeURIComponent(u));
+ b.disabled=false;b.innerHTML=vorher;
+ if(!r.ok){e.textContent=(r.json&&r.json.error)||'Der Link ließ sich nicht lesen. Bitte von Hand eintragen.';return}
+ const n=$('#'+pre+'_n'),a=$('#'+pre+'_adr');
+ if(n&&r.json.n)n.value=r.json.n;
+ if(a&&r.json.adr)a.value=r.json.adr;
+ f.value='';
+ e.textContent=r.json.adr?'Name und Adresse übernommen. Telefon und Öffnungszeiten bitte noch eintragen.'
+  :'Name übernommen. Im Link stand keine Adresse.';
+}
+
+async function sharePack(){const text=packText();
+ const copy=async()=>{try{await navigator.clipboard.writeText(text);toast('Text kopiert')}catch(_){toast('Teilen geht auf diesem Gerät nicht')}};
+ // Der Link steckt schon im Text, sonst steht er zweimal in der Nachricht
+ try{if(navigator.share){await navigator.share({title:'Club Hentze',text});return}await copy()}
  catch(e){if(e&&e.name==='AbortError')return;await copy()}}
 
-async function shareContact(c){const text=[c.n,c.r&&c.r!=='–'?c.r:'',c.t,c.m,c.note].filter(Boolean).join('\n');
+async function shareContact(c){const text=[c.n,c.r&&c.r!=='–'?c.r:'',c.t,c.m,c.adr,c.oz?'Öffnungszeiten:\n'+c.oz:'',c.note].filter(Boolean).join('\n');
  const copy=async()=>{try{await navigator.clipboard.writeText(text);toast('Kontakt kopiert')}catch(_){toast('Teilen geht auf diesem Gerät nicht')}};
  try{
   const f=new File([vcard(c)],(c.n.replace(/[^\p{L}\d]+/gu,'-')||'kontakt')+'.vcf',{type:'text/vcard'});
@@ -270,18 +320,22 @@ async function shareContact(c){const text=[c.n,c.r&&c.r!=='–'?c.r:'',c.t,c.m,c
  }catch(e){if(e&&e.name==='AbortError')return;await copy()}}
 
 function vContacts(){
- return `<div class="srch">${ic('search')}<input id="kq" type="search" placeholder="Name, Funktion oder Notiz" value="${esc(kq)}" aria-label="Kontakte suchen"></div>
+ return `<div class="srch">${ic('search')}<input id="kq" type="search" placeholder="Name, Funktion, Adresse …" value="${esc(kq)}" aria-label="Kontakte suchen"></div>
  ${tabs(['alle',...CL].map(x=>[x,x==='alle'?'Alle':x]),kcl,'kc')}<div id="cl"></div>`}
 function kList(){const q=kq.trim().toLowerCase();
- const f=contacts.filter(c=>(kcl==='alle'||clOf(c)===kcl)&&(!q||(c.n+' '+c.r+' '+clOf(c)+' '+(c.m||'')+' '+(c.note||'')).toLowerCase().includes(q))).sort(byName);
+ const f=contacts.filter(c=>(kcl==='alle'||clOf(c)===kcl)&&(!q||(c.n+' '+c.r+' '+clOf(c)+' '+(c.m||'')+' '+(c.adr||'')+' '+(c.oz||'')+' '+(c.note||'')).toLowerCase().includes(q))).sort(byName);
  const card=c=>{const ua=appts.filter(a=>a.arzt===c.id).length,ln=[...units,...homes].filter(o=>(o.contacts||[]).includes(c.id)).length,used=c.m?tpls.filter(t=>t.to===c.n).map(t=>t.n):[];
-  const ed=openK===c.id?`<div class="ed"><label for="ek_n">Name</label><input id="ek_n" value="${esc(c.n)}"><label for="ek_r">Funktion</label><input id="ek_r" value="${esc(c.r)}"><label for="ek_cl">Kategorie</label><select id="ek_cl">${opts(CL,clOf(c))}</select>
+  const ed=openK===c.id?`<div class="ed"><div class="card" style="margin:0 0 4px;padding:12px;background:var(--sunk);border-color:transparent;box-shadow:none"><label for="ek_maps" style="margin-top:0">Aus Google Maps übernehmen</label><div class="row" style="flex-wrap:nowrap"><input id="ek_maps" placeholder="Link einfügen" autocomplete="off" inputmode="url"><button class="s" data-maps="ek">${ic('pin')}Übernehmen</button></div><div class="mu" id="ek_mapserr" style="margin-top:7px">In Google Maps auf „Teilen“ tippen und den Link hier einsetzen. Name und Adresse werden eingetragen, Telefon und Öffnungszeiten nicht.</div></div><label for="ek_n">Name</label><input id="ek_n" value="${esc(c.n)}"><label for="ek_r">Funktion</label><input id="ek_r" value="${esc(c.r)}"><label for="ek_cl">Kategorie</label><select id="ek_cl">${opts(CL,clOf(c))}</select>
   <label for="ek_t">Telefon</label><input id="ek_t" type="tel" value="${esc(c.t)}">
   <label for="ek_m">E-Mail</label><input id="ek_m" type="email" value="${esc(c.m||'')}" placeholder="name@beispiel.de">
+  <label for="ek_adr">Adresse</label><input id="ek_adr" value="${esc(c.adr||'')}" placeholder="Straße, PLZ Ort">
+  <label for="ek_oz">Öffnungszeiten</label><textarea id="ek_oz" style="min-height:70px" placeholder="Mo–Fr 8–12">${esc(c.oz||'')}</textarea>
   <label for="ek_note">Notiz</label><textarea id="ek_note" style="min-height:76px">${esc(c.note||'')}</textarea>
   <div class="row" style="margin-top:14px"><button class="p s" data-ksave="${c.id}">Speichern</button></div><div class="err mu">${esc(kerr)}</div></div>`:'';
-  return `<div class="card tk" data-openk="${c.id}"><div class="row sp" style="flex-wrap:nowrap;gap:10px;align-items:flex-start">${iconBadge(KICN[clOf(c)]||'note',KCOL[clOf(c)]||'c3')}<div style="min-width:0;flex:1"><b>${esc(c.n)}</b><div class="mu">${esc(c.r)}</div>${c.note?`<div class="mu row" style="margin-top:3px;gap:5px;flex-wrap:nowrap"><span style="display:flex;flex:none">${ic('note')}</span>${esc(c.note)}</div>`:''}</div><span style="white-space:nowrap"><button class="ic" data-share="${c.id}" aria-label="${esc(c.n)} teilen">${ic('share')}</button><button class="ic" data-edk="${c.id}" aria-label="${esc(c.n)} bearbeiten">${ic('pen')}</button><button class="ic" data-del="c:${c.id}" aria-label="${esc(c.n)} löschen">${ic('trash')}</button></span></div>
-  ${del==='c:'+c.id?confirmBox(`Kontakt „${esc(c.n)}“ wirklich löschen?${used.length?` Er ist noch Empfänger der Vorlage ${esc(used.join(', '))}.`:''}${ua?` Er ist noch in ${ua} Termin(en) eingetragen.`:''}${ln?` Er ist noch mit ${ln} Eintrag/Einträgen (Nutzer, Wohnobjekte) verknüpft.`:''}`):`<div class="row" style="margin-top:10px">${call(c)}${c.m?`<a class="call alt mail" href="mailto:${esc(c.m)}">${ic('mail')}${esc(c.m)}</a>`:''}</div>`}${ed}</div>`};
+  return `<div class="card tk" data-openk="${c.id}"><div class="row sp" style="flex-wrap:nowrap;gap:10px;align-items:flex-start">${iconBadge(KICN[clOf(c)]||'note',KCOL[clOf(c)]||'c3')}<div style="min-width:0;flex:1"><b>${esc(kTitel(c))}</b>${kUnter(c)?`<div class="mu">${esc(kUnter(c))}</div>`:''}
+  ${c.oz?`<div class="mu row" style="margin-top:4px;gap:6px;flex-wrap:nowrap;align-items:flex-start"><span style="display:flex;flex:none;margin-top:1px">${ic('clock')}</span><span style="white-space:pre-line">${esc(c.oz)}</span></div>`:''}
+  ${c.note?`<div class="mu row" style="margin-top:3px;gap:5px;flex-wrap:nowrap"><span style="display:flex;flex:none">${ic('note')}</span>${esc(c.note)}</div>`:''}</div><span style="white-space:nowrap"><button class="ic" data-share="${c.id}" aria-label="${esc(c.n)} teilen">${ic('share')}</button><button class="ic" data-edk="${c.id}" aria-label="${esc(c.n)} bearbeiten">${ic('pen')}</button><button class="ic" data-del="c:${c.id}" aria-label="${esc(c.n)} löschen">${ic('trash')}</button></span></div>
+  ${del==='c:'+c.id?confirmBox(`Kontakt „${esc(c.n)}“ wirklich löschen?${used.length?` Er ist noch Empfänger der Vorlage ${esc(used.join(', '))}.`:''}${ua?` Er ist noch in ${ua} Termin(en) eingetragen.`:''}${ln?` Er ist noch mit ${ln} Eintrag/Einträgen (Nutzer, Wohnobjekte) verknüpft.`:''}`):`<div class="row" style="margin-top:10px">${call(c)}${c.m?`<a class="call alt mail" href="mailto:${esc(c.m)}">${ic('mail')}${esc(c.m)}</a>`:''}${c.adr?mapLink(c.adr):''}</div>`}${ed}</div>`};
  $('#cl').innerHTML=CL.map(cl=>{const x=f.filter(c=>clOf(c)===cl);return x.length?h2(`<span class="dot ${KCOL[cl]||'c3'}"></span>${esc(cl)}`,x.length)+listOf(x.map(card),''):''}).join('')||empty('Keine Kontakte gefunden',q?'Andere Schreibweise versuchen oder oben „Kontakt“ anlegen.':'Mit „Kontakt“ oben Ärzte, Handwerker und Mieter anlegen.')}
 
 /* ---------- Urlaub ---------- */
@@ -291,13 +345,21 @@ function draftsUI(){if(!drafts.length)return empty('Keine Entwürfe','Welche E-M
  <div class="card"><div class="row sp"><b>${esc(d.name)}</b><span class="badge">${d.s}</span></div><div class="mu ${d.ok?'':'warn'}" style="margin-top:2px">An: ${esc(d.to)}</div>
  <label for="b${i}">Betreff</label><input id="b${i}" data-subj="${i}" value="${esc(d.sub)}"><label for="x${i}">Text</label><textarea id="x${i}" data-body="${i}">${esc(d.body)}</textarea>
  <div class="row" style="margin-top:12px"><button class="s" data-cp="${i}">${ic('copy')}Kopieren</button><button class="s" data-sent="${i}">${ic('check')}Als gesendet markieren</button></div></div>`}
+// Die Liste bleibt von Reise zu Reise stehen: Text direkt ueberschreibbar, Haken gemeinsam zuruecksetzbar.
+const pkRow=x=>`<div class="card row" style="flex-wrap:nowrap;gap:9px">
+ <input type="checkbox" data-packdone="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.t)} eingepackt" style="width:21px;height:21px;min-height:21px;flex:none;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--ac)">
+ <input class="pki${x.done?' dn':''}" data-pkt="${x.id}" value="${esc(x.t)}" aria-label="Eintrag ${esc(x.t)}">
+  <button class="ic" data-packdel="${x.id}" aria-label="${esc(x.t)} entfernen">${ic('trash')}</button></div>`;
 function packBlock(){const done=pack.filter(x=>x.done).length;
- return `${pack.length?`<div class="bar"><i style="width:${Math.round(done/pack.length*100)}%"></i></div>`:''}
- ${pack.length?`<div class="list">${pack.map(x=>`<div class="card row sp" style="flex-wrap:nowrap;gap:10px">
-   <label class="ck" style="margin:0;flex:1;min-width:0"><input type="checkbox" data-packdone="${x.id}" ${x.done?'checked':''}><span style="${x.done?'text-decoration:line-through;color:var(--mu)':''}">${esc(x.t)}</span></label>
-   <button class="ic" data-packdel="${x.id}" aria-label="${esc(x.t)} entfernen">${ic('trash')}</button></div>`).join('')}</div>`
-  :empty('Noch nichts auf der Liste',`Trage ein, was mit soll. ${esc(CARE)} kann die Liste dann über einen Link abhaken, ganz ohne Anmeldung.`)}
- <div class="card"><div class="row" style="flex-wrap:nowrap"><input id="pk_t" placeholder="Was soll mit?" aria-label="Neuer Eintrag"><button class="p s" data-packadd="1">${ic('plus')}Hinzufügen</button></div></div>`}
+ return `${pack.length?`<div class="bar"><i style="width:${Math.round(done/pack.length*100)}%"></i></div>
+  <div class="mu" style="margin:-6px 0 2px">${done} von ${pack.length} eingepackt</div>`:''}
+ ${PKAT.map(([k,label])=>{const l=pack.filter(x=>pkatOf(x)===k),dn=l.filter(x=>x.done).length,o=pkOpen[k];
+  return `<div class="row sp" style="margin:16px 0 0">
+   <button class="sech" data-pksec="${k}" aria-expanded="${o}">${ic('chev')}<span>${label}</span><span class="n">${l.length?`(${dn}/${l.length})`:'(leer)'}</span></button></div>
+   ${o?`${l.length?`<div class="list" style="margin:6px 0">${l.map(pkRow).join('')}</div>`:''}
+   <div class="row" style="flex-wrap:nowrap;margin-top:${l.length?'0':'6px'}"><input id="pk_${k}" placeholder="Was soll mit?" aria-label="Neuer Eintrag ${label}"><button class="p s" data-packadd="${k}">${ic('plus')}Hinzufügen</button></div>`:''}`}).join('')}
+ ${pack.length?`<div class="row" style="margin-top:20px"><button class="s" data-packreset="1">${ic('undo')}Alle Haken zurücksetzen</button></div>`
+  :`<div class="mu" style="margin-top:18px">${esc(CARE)} kann die Liste über einen Link abhaken, ganz ohne Anmeldung. Sie bleibt für die nächste Reise stehen.</div>`}`}
 
 function vTrip(){const n=days();
  return `<div class="card c2" style="background:var(--f);border-color:transparent"><div class="fg"><div><label style="margin-top:0" for="tf">Reisebeginn</label><input id="tf" type="date" value="${trip.from}"></div><div><label style="margin-top:0" for="tt">Reiseende</label><input id="tt" type="date" value="${trip.to}"></div></div>
@@ -308,7 +370,7 @@ function vTrip(){const n=days();
    draftsUI()+`<div class="mu" style="margin-top:10px">Es wird nichts versendet. „Gesendet“ markiert ihr selbst.</div>`,
    `<button class="s gh" data-tab="settings" data-set="mail">${ic('pen')}Vorlagen</button>`)}
  ${sec('pack','Packliste',pack.length?`${pack.filter(x=>x.done).length}/${pack.length}`:undefined,secPack,packBlock(),
-   pack.length?`<button class="s" data-packshare="1">${ic('share')}An ${esc(CARE)}</button>`:'')}`}
+   `<div class="row" style="gap:6px"><button class="s gh" data-tab="settings" data-set="pack">${ic('pen')}Nachricht</button>${pack.length?`<button class="s" data-packshare="1">${ic('share')}An ${esc(CARE)}</button>`:''}</div>`)}`}
 
 /* ---------- Wohnen Papa ---------- */
 function vWohnen(){
@@ -368,7 +430,14 @@ function vUnit(u){const key='unit:'+u.id;
  ${contactBlock(u,key)}${apptBlock('unit',u.id)}${taskBlock('unit',u.id,'Immobilie')}${notesBlock(u,key,'z. B. Schlüsselübergabe, Mängel, Absprachen')}`}
 
 /* ---------- Einstellungen ---------- */
-function vSet(){const head=tabs([['mail','E-Mail-Entwürfe'],['kal','Kalender'],['foto','Foto'],['konto','Person'],['prot','Protokoll']],setTab,'sett');
+function vSet(){const head=tabs([['mail','E-Mail-Entwürfe'],['pack','Packliste'],['kal','Kalender'],['foto','Foto'],['konto','Person'],['prot','Protokoll']],setTab,'sett');
+ if(setTab==='pack')return `${head}<div class="card"><b>Nachricht an ${esc(CARE)}</b>
+  <div class="mu" style="margin:3px 0 0">Dieser Text geht mit der Packliste raus, wenn du im Urlaubsreiter auf „An ${esc(CARE)}“ tippst.</div>
+  <label for="pm">Text</label><textarea id="pm" style="min-height:190px">${esc(trip.msg||PACKMSG)}</textarea>
+  <div class="mu" style="margin-top:10px">Platzhalter: {link} {von} {bis} {tage} {grund}. Zeilen mit {grund} entfallen, wenn kein Grund eingetragen ist. {link} muss drinbleiben, sonst kommt ${esc(CARE)} nicht auf die Liste.</div>
+  ${(trip.msg||'').trim()&&trip.msg!==PACKMSG?`<div class="row" style="margin-top:12px"><button class="s gh" data-pmreset="1">${ic('undo')}Standardtext wiederherstellen</button></div>`:''}</div>
+  <div class="card"><b>So kommt es an</b><div class="mu" style="margin:3px 0 10px">Vorschau mit den aktuellen Reisedaten.</div>
+  <div id="pmv" style="white-space:pre-line;font-size:var(--f3);background:var(--sunk);border-radius:12px;padding:12px;overflow-wrap:anywhere">${esc(packText())}</div></div>`;
  if(setTab==='kal'){const https=location.origin+FEED,web='webcal://'+location.host+FEED;
   return `${head}<div class="card"><b>Einzelne Termine</b><div class="mu" style="margin-top:3px">Bei jedem Termin gibt es „Zum Kalender“. Auf dem iPhone öffnet sich der Kalender mit dem Termin, mit Turnus und Erinnerung.</div></div>
   <div class="card"><b>Alle Termine laufend abonnieren</b><div class="mu" style="margin:3px 0 12px">Neue und geänderte Termine erscheinen danach automatisch im Kalender.</div><a class="call" href="${esc(web)}">${ic('calx')}Kalender abonnieren</a>
@@ -469,7 +538,7 @@ document.addEventListener('click',e=>{const cs=e.target.closest('[data-closeshee
  if(d.nt){newTaskFor=newTaskFor===d.nt?null:d.nt;return render()}
  if(d.addt2){const[k,id,th]=d.addt2.split(':'),t=($('#nt2')||{}).value;if(!t||!t.trim())return;tasks.unshift({id:uid(),t:t.trim(),th,who:$('#nt2w').value,st:0,pr:'mittel',c:[],...(k==='prop'?{}:{link:{k,id}})});newTaskFor=null;L(`Aufgabe angelegt: ${t.trim()}`);return render()}
  if(d.ksave){const v=i=>$('#'+i).value.trim(),c=contacts.find(x=>x.id===d.ksave),n=v('ek_n'),t=v('ek_t');if(!n||!t){kerr='Bitte Name und Telefonnummer eintragen.';return render()}
-  Object.assign(c,{n,r:v('ek_r')||'–',cl:$('#ek_cl').value,t});if(v('ek_m'))c.m=v('ek_m');else delete c.m;if(v('ek_note'))c.note=v('ek_note');else delete c.note;
+  Object.assign(c,{n,r:v('ek_r')||'–',cl:$('#ek_cl').value,t});if(v('ek_m'))c.m=v('ek_m');else delete c.m;if(v('ek_adr'))c.adr=v('ek_adr');else delete c.adr;if(v('ek_oz'))c.oz=v('ek_oz');else delete c.oz;if(v('ek_note'))c.note=v('ek_note');else delete c.note;
   openK=null;kerr='';mkDrafts();L(`Kontakt geändert: ${n}`);return render()}
  if(d.sett){setTab=d.sett;return render()}
  if(d.del){del=d.del;return render()}
@@ -483,15 +552,19 @@ document.addEventListener('click',e=>{const cs=e.target.closest('[data-closeshee
   del=null;return render()}
  if(d.phcancel){photoNew=null;pherr='';phDirty=false;phNat=null;reload();return render()}
  if(d.phsave){photoSave('POST');return}
- if(d.packadd){const t=$('#pk_t').value.trim();if(!t)return;
-  pack.push({id:'p'+uid(),t,done:false});L(`Packliste: ${t}`);return render()}
+ if(d.packadd){const k=PKAT.some(x=>x[0]===d.packadd)?d.packadd:'son',f=$('#pk_'+k);if(!f)return;const t=f.value.trim();if(!t)return;
+  pack.push({id:'p'+uid(),t,k,done:false});pkOpen[k]=true;L(`Packliste (${pkLabel(k)}): ${t}`);return render()}
+ if(d.pksec){pkOpen[d.pksec]=!pkOpen[d.pksec];return render()}
+ if(d.packreset){const n=pack.filter(x=>x.done).length;if(!n)return;pack.forEach(x=>{x.done=false});L(`Packliste: ${n} Haken zurückgesetzt`);return render()}
  if(d.packdel){const x=pack.find(y=>y.id===d.packdel);if(!x)return;
   pack.splice(pack.indexOf(x),1);L(`Packliste gestrichen: ${x.t}`);return render()}
+ if(d.maps){mapsFill(d.maps);return}
  if(d.packshare){sharePack();return}
+ if(d.pmreset){delete trip.msg;L('Nachricht an die Packliste zurückgesetzt');return render()}
  if(d.sec){if(d.sec==='mail')secMail=!secMail;if(d.sec==='pack')secPack=!secPack;return render()}
  if(d.newt){const id='t'+uid();tpls.push({id,n:'Neue Vorlage',on:false,to:'',sub:'',body:''});tplSel=id;L('Vorlage angelegt');return render()}
  if(d.addk){const v=i=>$('#'+i).value.trim(),n=v('nk_n'),t=v('nk_t');if(!n||!t){kerr='Bitte Name und Telefonnummer eintragen.';return render()}
-  const cl=$('#nk_cl').value,c={id:'k'+uid(),n,r:v('nk_r')||'–',cl,t};if(v('nk_m'))c.m=v('nk_m');if(v('nk_note'))c.note=v('nk_note');
+  const cl=$('#nk_cl').value,c={id:'k'+uid(),n,r:v('nk_r')||'–',cl,t};if(v('nk_m'))c.m=v('nk_m');if(v('nk_adr'))c.adr=v('nk_adr');if(v('nk_oz'))c.oz=v('nk_oz');if(v('nk_note'))c.note=v('nk_note');
   contacts.push(c);kerr='';showNewK=false;L(`Kontakt angelegt: ${n}`);
   // Aus einem Termin heraus angelegt: Kontakt gleich im Termin eintragen
   if(kInline){apf=Object.assign(apf||apfNew(),{arzt:c.id});kInline=false;kDef=null}else{kcl='alle';kq=''}
@@ -536,6 +609,9 @@ document.addEventListener('change',e=>{const t=e.target,id=t.id||'';
  if(id==='ap_rep'){readForm();render();return}
  if(id==='ap_art'){readForm();if(!contactsForArt(apf.art,'').some(c=>c.id===apf.arzt))apf.arzt='';apf.link='';render();return}
  if(t.dataset.packdone){const x=pack.find(y=>y.id===t.dataset.packdone);if(x){x.done=t.checked;L(`${x.done?'Eingepackt':'Wieder offen'}: ${x.t}`);render()}return}
+ if(t.dataset.pkt){const x=pack.find(y=>y.id===t.dataset.pkt),v=t.value.trim();
+  if(!v){t.value=x?x.t:'';return}
+  if(x&&v!==x.t){x.t=v;L(`Packliste geändert: ${v}`)}return}
  if(t.dataset.hin){const a=appts.find(x=>x.id===t.dataset.hin);a.hin=t.value;L(`Begleitung „${a.what}“: ${hinLabel(t.value)}`);render()}
  if(id.startsWith('hf_')){const h=homes.find(x=>x.id===homeOpen),f={hf_status:'status',hf_n:'n',hf_art:'art',hf_adr:'adr',hf_kosten:'kosten',hf_beschr:'beschr'}[id];
   if(f==='status'&&t.value!==h.status){(h.notes=h.notes||[]).push({u:user,d:new Date(),t:`Status: ${h.status} → ${t.value}`,s:t.value});L(`Wohnobjekt „${h.n}“: ${h.status} → ${t.value}`)}
@@ -543,10 +619,12 @@ document.addEventListener('change',e=>{const t=e.target,id=t.id||'';
  if(id.startsWith('uf_')){const u=units.find(x=>x.id===unitOpen),f={uf_n:'n',uf_lage:'lage',uf_nutzer:'nutzer'}[id];u[f]=f==='n'&&!t.value.trim()?u.n:t.value;L(`Nutzer „${u.n}“ geändert`);render()}
  if(t.dataset.st){const k=tasks.find(x=>x.id==t.dataset.st),o=ST[k.st];k.st=+t.value;L(`„${k.t}“: ${o} → ${ST[k.st]}`);render()}
  if(id==='tf'||id==='tt'||id==='tg'){trip[id==='tf'?'from':id==='tt'?'to':'grund']=t.value;mkDrafts();render()}
+ if(id==='pm'){const v=t.value.trim();if(v&&v!==PACKMSG)trip.msg=v;else delete trip.msg;L('Nachricht an die Packliste geändert');render()}
  if(id.startsWith('tp_')){const k=tpls.find(x=>x.id===tplSel);if(id==='tp_on')k.on=t.checked;else k[id.slice(3)]=t.value;mkDrafts();L(`Vorlage „${k.n}“ geändert`);render()}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='kq'){kq=t.value;kList()}
- if(t.dataset.subj)drafts[t.dataset.subj].sub=t.value;if(t.dataset.body)drafts[t.dataset.body].body=t.value});
+ if(t.dataset.subj)drafts[t.dataset.subj].sub=t.value;if(t.dataset.body)drafts[t.dataset.body].body=t.value;
+ if(t.dataset.pkt){const x=pack.find(y=>y.id===t.dataset.pkt);if(x&&t.value.trim())x.t=t.value.trim()}});
 
 // ===== Speicherung auf dem Server =====
 const REVS={},SNAP={},CRE={};

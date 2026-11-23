@@ -23,7 +23,7 @@ test('Server ohne Konfiguration meldet "nicht fertig eingerichtet" statt Details
 
 test('geschützte Endpunkte verlangen Anmeldung', async () => {
   const c = client(ctx.base, 'Kristina');
-  for (const [m, u, b] of [['GET', '/api/state'], ['PUT', '/api/item', { collection: 'tasks', id: 'a', data: {} }], ['DELETE', '/api/item?collection=tasks&id=a'], ['POST', '/api/log', { entries: ['x'] }], ['GET', '/api/photo']]) {
+  for (const [m, u, b] of [['GET', '/api/state'], ['PUT', '/api/item', { collection: 'tasks', id: 'a', data: {} }], ['DELETE', '/api/item?collection=tasks&id=a'], ['POST', '/api/log', { entries: ['x'] }], ['GET', '/api/photo'], ['GET', '/api/maps?u=https://maps.app.goo.gl/x']]) {
     const r = await c.api(m, u, b);
     assert.equal(r.status, 401, `${m} ${u}`);
   }
@@ -273,4 +273,19 @@ test('Reise als Kalendereintrag, auch über den Packlisten-Link', async () => {
   const liste = (await papa.api('GET', `/api/pack?t=${encodeURIComponent(token)}`)).json;
   assert.equal(liste.grund, 'Kur in Bad Beispiel');
   assert.equal(liste.from, '2027-03-05');
+});
+
+test('Google-Maps-Link: der Server ruft nur Google auf', async () => {
+  const c = client(ctx.base, 'Kristina');
+  await c.login();
+  for (const u of ['https://example.com/maps/place/X', 'http://127.0.0.1:5432/', 'file:///etc/passwd', '']) {
+    const r = await c.api('GET', '/api/maps?u=' + encodeURIComponent(u));
+    assert.equal(r.status, 400, u);
+    assert.match(r.json.error, /Google-Maps-Link/);
+  }
+  // Ein ausgeschriebener Link braucht gar keinen Aufruf nach draußen
+  const ok = await c.api('GET', '/api/maps?u=' + encodeURIComponent(
+    'https://www.google.com/maps/place/Praxis+Beispiel,+Musterweg+9,+90402+N%C3%BCrnberg/@49,11,17z'));
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.json, { n: 'Praxis Beispiel', adr: 'Musterweg 9, 90402 Nürnberg' });
 });

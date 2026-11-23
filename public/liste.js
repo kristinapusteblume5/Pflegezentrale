@@ -3,6 +3,8 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const T = new URL(location.href).searchParams.get('t') || '';
 const CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5L12 18l2.5-2.5"/></svg>';
+const KAT = [['an', 'Anziehsachen'], ['tech', 'Technik'], ['kos', 'Kosmetik'], ['son', 'Sonstiges']];
+const katOf = (i) => (KAT.some((k) => k[0] === i.k) ? i.k : 'son');
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
 
 let items = [];
@@ -36,8 +38,13 @@ function render() {
     ${span ? `<a class="cal" href="/api/reise?t=${encodeURIComponent(T)}">${CAL}Reise in meinen Kalender</a>` : ''}
     ${items.length ? `<div class="bar"><i style="width:${Math.round((done / items.length) * 100)}%"></i></div>
     <div class="sub">${done} von ${items.length} eingepackt</div>` : ''}
-    <ul>${items.map((i) => `<li><button class="row${i.done ? ' on' : ''}" data-id="${esc(i.id)}" aria-pressed="${i.done}">
-      <span class="box">${CHECK}</span><span class="t">${esc(i.t)}</span></button></li>`).join('')}</ul>
+    ${KAT.map(([k, label]) => {
+      const l = items.filter((i) => katOf(i) === k);
+      if (!l.length) return '';
+      return `<h2>${label}</h2>
+      <ul>${l.map((i) => `<li><button class="row${i.done ? ' on' : ''}" data-id="${esc(i.id)}" aria-pressed="${i.done}">
+        <span class="box">${CHECK}</span><span class="t">${esc(i.t)}</span></button></li>`).join('')}</ul>`;
+    }).join('')}
     <div class="note">${items.length ? 'Tippe an, was eingepackt ist. Es wird sofort gespeichert.' : 'Auf der Liste steht noch nichts. Sobald etwas eingetragen ist, erscheint es hier.'}</div>`;
 }
 
@@ -79,7 +86,7 @@ async function load() {
     from = d.from || '';
     to = d.to || '';
     grund = d.grund || '';
-    document.title = `Packliste${care ? ' für ' + care : ''}`;
+    document.title = 'Club Hentze';
     render();
   } catch (_) {
     message('Die Liste konnte nicht geladen werden', 'Prüfe die Verbindung und lade die Seite neu.');

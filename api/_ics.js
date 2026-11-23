@@ -44,7 +44,8 @@ function event(a, byId, objs, meta, now) {
   if (meta && meta.updated) L.push(`LAST-MODIFIED:${utc(new Date(meta.updated))}`);
   if (meta && meta.rev) L.push(`SEQUENCE:${Number(meta.rev) % 1000000}`);
   L.push(`SUMMARY:${esc(`${a.what || 'Termin'}${who ? ` (${who})` : ''}`)}`);
-  if (tgt && tgt.adr) L.push(`LOCATION:${esc(tgt.adr)}`);
+  const adr = (tgt && tgt.adr) || (doc && doc.adr) || ''; // damit der Kalender hinnavigieren kann
+  if (adr) L.push(`LOCATION:${esc(adr)}`);
   if (/^\d{2}:\d{2}$/.test(a.time || '')) { L.push(`DTSTART:${ymd(o)}T${a.time.replace(':', '')}00`, 'DURATION:PT1H'); }
   else L.push(`DTSTART;VALUE=DATE:${ymd(o)}`);
   if (a.rep && Number.isInteger(a.rep.n) && a.rep.n >= 1 && { w: 1, m: 1, y: 1 }[a.rep.u]) {
@@ -63,7 +64,8 @@ function event(a, byId, objs, meta, now) {
     : a.hin === 'andere' ? 'Begleitung: jemand anderes bringt hin'
     : /^p:/.test(a.hin || '') ? `Begleitung: ${a.hin.slice(2)} organisiert` : '';
   if (hin) desc.push(hin);
-  if (doc) desc.push(`${doc.n}${doc.r ? ' · ' + doc.r : ''}${doc.t ? ' · Tel. ' + doc.t : ''}`);
+  if (doc) desc.push(`${doc.n}${doc.r && doc.r !== '–' ? ' · ' + doc.r : ''}${doc.t ? ' · Tel. ' + doc.t : ''}`);
+  if (doc && doc.oz) desc.push(`Öffnungszeiten: ${doc.oz}`);
   if (desc.length) L.push(`DESCRIPTION:${esc(desc.join('\n'))}`);
   if (a.rem > 0) L.push('BEGIN:VALARM', `TRIGGER:-P${Math.floor(a.rem)}D`, 'ACTION:DISPLAY', 'DESCRIPTION:Erinnerung', 'END:VALARM');
   L.push('END:VEVENT');

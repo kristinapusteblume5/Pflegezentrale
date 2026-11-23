@@ -23,7 +23,7 @@ module.exports = L.route(['GET', 'POST'], async (req, res, cfg) => {
     return L.send(res, 200, {
       careName: cfg.careName,
       from: t.from || '', to: t.to || '', grund: String(t.grund || '').trim(),
-      items: q.rows.map((r) => ({ id: r.id, t: String(r.data.t || ''), done: !!r.data.done })),
+      items: q.rows.map((r) => ({ id: r.id, t: String(r.data.t || ''), done: !!r.data.done, k: String(r.data.k || 'son') })),
     });
   }
 

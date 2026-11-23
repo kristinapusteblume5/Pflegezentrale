@@ -36,7 +36,7 @@ function openApp(jar = { cookie: '' }) {
     w, d, jar,
     $: (s) => d.querySelector(s), $$: (s) => d.querySelectorAll(s),
     click: (s) => { const e = d.querySelector(s); if (!e) throw new Error('fehlt: ' + s); e.click(); },
-    set: (s, v, t = 'change') => { const e = d.querySelector(s); if (!e) throw new Error('fehlt: ' + s); e.value = v; ev(e, t); },
+    set: (s, v, t = 'change') => { const e = typeof s === 'string' ? d.querySelector(s) : s; if (!e) throw new Error('fehlt: ' + s); if (e.type === 'checkbox') e.checked = v; else e.value = v; ev(e, t); },
     text: () => d.querySelector('#v').textContent,
   };
 }
@@ -361,4 +361,123 @@ test('Kontakt lässt sich mitten im Termin anlegen und steht danach im Termin', 
   kris.click('[data-tab="kontakte"]');
   assert.match(kris.text(), /praxis@auge\.test/);
   assert.ok(kris.$('[data-share]'), 'Kontakte lassen sich teilen');
+});
+
+test('Ärzte: Fachrichtung steht oben, Adresse öffnet Google Maps, Öffnungszeiten bleiben erhalten', async () => {
+  const kris = await loginAs('Kristina');
+  kris.click('[data-tab="kontakte"]'); kris.click('[data-newk]');
+  kris.set('#nk_n', 'Dr. Hausmann', 'input'); kris.set('#nk_r', 'Neurologie', 'input');
+  kris.set('#nk_cl', 'Ärzte'); kris.set('#nk_t', '0911 123456', 'input');
+  kris.set('#nk_adr', 'Pirckheimerstr. 12, 90408 Nürnberg', 'input');
+  kris.set('#nk_oz', 'Mo–Fr 8–12\nDi, Do 15–18', 'input');
+  kris.click('[data-addk]');
+  const c = await waitFor(async () => (await items('contacts')).find((x) => x.data.n === 'Dr. Hausmann'), 'Arzt in DB');
+  assert.equal(c.data.adr, 'Pirckheimerstr. 12, 90408 Nürnberg', 'Adresse gespeichert');
+  assert.equal(c.data.oz, 'Mo–Fr 8–12\nDi, Do 15–18', 'Öffnungszeiten gespeichert');
+
+  const card = [...kris.$$('[data-openk]')].find((x) => /Hausmann/.test(x.textContent));
+  assert.equal(card.querySelector('b').textContent, 'Neurologie', 'Fachrichtung steht gross oben');
+  assert.match(card.textContent, /Dr\. Hausmann/, 'Name steht darunter');
+  assert.match(card.textContent, /Di, Do 15–18/, 'Öffnungszeiten stehen auf der Karte');
+  const maps = [...card.querySelectorAll('a')].find((a) => /google\.com\/maps/.test(a.href));
+  assert.ok(maps, 'Adresse ist als Google-Maps-Link anwählbar');
+  assert.match(maps.href, /Pirckheimerstr/);
+  assert.equal(maps.target, '_blank');
+
+  // Suche findet den Arzt über die Adresse
+  kris.set('#kq', 'Pirckheimer', 'input');
+  assert.equal(kris.$$('#cl .card').length, 1, 'Suche greift auf die Adresse zu');
+  kris.set('#kq', '', 'input');
+
+  // Beim Bearbeiten stehen beide Felder gefüllt da und lassen sich leeren
+  [...kris.$$('[data-openk]')].find((x) => /Hausmann/.test(x.textContent)).querySelector('b').click();
+  assert.equal(kris.$('#ek_adr').value, 'Pirckheimerstr. 12, 90408 Nürnberg');
+  assert.match(kris.$('#ek_oz').value, /Di, Do 15–18/);
+  kris.set('#ek_oz', '', 'input'); kris.click('[data-ksave]');
+  await waitFor(async () => {
+    const x = (await items('contacts')).find((y) => y.data.n === 'Dr. Hausmann');
+    return x && x.data.oz === undefined && x.data.adr;
+  }, 'Öffnungszeiten geleert, Adresse bleibt');
+});
+
+test('Packliste: Bereiche zum Auf- und Zuklappen, Einträge direkt überschreibbar, Haken zurücksetzbar', async () => {
+  const kris = await loginAs('Kristina');
+  kris.click('[data-tab="urlaub"]'); kris.click('[data-sec="pack"]');
+  assert.deepEqual([...kris.$$('[data-pksec]')].map((b) => b.querySelector('span').textContent),
+    ['Anziehsachen', 'Technik', 'Kosmetik', 'Sonstiges']);
+  kris.set('#pk_an', 'Wanderschuhe', 'input'); kris.click('[data-packadd="an"]');
+  kris.set('#pk_tech', 'Ladekabel', 'input'); kris.click('[data-packadd="tech"]');
+  await waitFor(async () => (await items('pack')).length === 2, 'zwei Einträge');
+  const inDb = async (t) => (await items('pack')).find((x) => x.data.t === t);
+  assert.equal((await inDb('Wanderschuhe')).data.k, 'an', 'Eintrag landet im gewählten Bereich');
+  assert.equal((await inDb('Ladekabel')).data.k, 'tech');
+
+  // Zuklappen blendet nur diesen Bereich aus
+  kris.click('[data-pksec="tech"]');
+  assert.equal(kris.$('#pk_tech'), null, 'zugeklappter Bereich ist leer');
+  assert.ok(kris.$('#pk_an'), 'die anderen bleiben offen');
+  kris.click('[data-pksec="tech"]');
+
+  // Text überschreiben statt neu eintippen
+  const feld = [...kris.$$('[data-pkt]')].find((i) => i.value === 'Wanderschuhe');
+  kris.set(feld, 'Wanderschuhe braun', 'input');
+  await waitFor(() => inDb('Wanderschuhe braun'), 'Text geändert');
+  // Leeren lässt den alten Text stehen, damit nichts versehentlich verschwindet
+  kris.set([...kris.$$('[data-pkt]')].find((i) => i.value === 'Wanderschuhe braun'), '', 'change');
+  assert.ok(await inDb('Wanderschuhe braun'), 'leerer Text ändert nichts');
+
+  // Haken setzen und gemeinsam zurücksetzen
+  kris.set('[data-packdone]', true, 'change');
+  await waitFor(async () => (await items('pack')).some((x) => x.data.done), 'abgehakt');
+  kris.click('[data-packreset]');
+  await waitFor(async () => (await items('pack')).every((x) => !x.data.done), 'alle Haken zurück');
+  assert.equal((await items('pack')).length, 2, 'die Liste selbst bleibt für die nächste Reise stehen');
+});
+
+test('Nachricht an Papa: Vorlage änderbar, Vorschau zeigt den fertigen Text, Standard wiederherstellbar', async () => {
+  const kris = await loginAs('Kristina');
+  kris.click('[data-tab="settings"]'); kris.click('[data-sett="pack"]');
+  const vorschau = () => kris.$('#pmv').textContent;
+  assert.match(kris.$('#pm').value, /Hallo Papa/, 'Standardtext steht im Feld');
+  assert.match(vorschau(), /\/liste\?t=/, 'Vorschau setzt den Link ein');
+  assert.doesNotMatch(vorschau(), /\{link\}|\{von\}/, 'keine Platzhalter mehr in der Vorschau');
+
+  kris.set('#pm', 'Hallo Papa, hier die Liste: {link}\nBis {bis}.', 'change');
+  await waitFor(async () => {
+    const t = (await items('trip')).find((x) => x.id === 'trip');
+    return t && /hier die Liste/.test(t.data.msg || '');
+  }, 'Vorlage gespeichert');
+  assert.match(vorschau(), /Hallo Papa, hier die Liste: http/, 'Vorschau folgt der Vorlage');
+
+  kris.click('[data-pmreset]');
+  await waitFor(async () => {
+    const t = (await items('trip')).find((x) => x.id === 'trip');
+    return t && t.data.msg === undefined;
+  }, 'Standardtext wieder da');
+  assert.match(kris.$('#pm').value, /Hallo Papa,/);
+});
+
+test('Kontakt aus Google-Maps-Link: Name und Adresse werden eingetragen', async () => {
+  const kris = await loginAs('Kristina');
+  kris.click('[data-tab="kontakte"]'); kris.click('[data-newk]');
+  kris.set('#nk_t', '0911 222333', 'input'); // schon Getipptes darf nicht verloren gehen
+  kris.set('#nk_maps', 'https://www.google.com/maps/place/Praxis+Dr.+Beispiel,+Musterweg+9,+90402+N%C3%BCrnberg/@49,11,17z', 'input');
+  kris.click('[data-maps="nk"]');
+  await waitFor(() => kris.$('#nk_n').value === 'Praxis Dr. Beispiel', 'Name übernommen');
+  assert.equal(kris.$('#nk_adr').value, 'Musterweg 9, 90402 Nürnberg');
+  assert.equal(kris.$('#nk_t').value, '0911 222333', 'die Telefonnummer steht noch da');
+  assert.equal(kris.$('#nk_maps').value, '', 'das Linkfeld ist wieder leer');
+  assert.match(kris.$('#nk_mapserr').textContent, /übernommen/);
+
+  kris.set('#nk_r', 'Neurologie', 'input'); kris.set('#nk_cl', 'Ärzte');
+  kris.click('[data-addk]');
+  const c = await waitFor(async () => (await items('contacts')).find((x) => x.data.n === 'Praxis Dr. Beispiel'), 'Kontakt gespeichert');
+  assert.equal(c.data.adr, 'Musterweg 9, 90402 Nürnberg');
+
+  // Ein Link, der kein Maps-Link ist, sagt das und trägt nichts ein
+  kris.click('[data-newk]');
+  kris.set('#nk_maps', 'https://example.com/praxis', 'input');
+  kris.click('[data-maps="nk"]');
+  await waitFor(() => /Google-Maps-Link/.test(kris.$('#nk_mapserr').textContent), 'Hinweis bei falschem Link');
+  assert.equal(kris.$('#nk_n').value, '', 'nichts eingetragen');
 });

@@ -175,6 +175,11 @@ label.ck input{width:20px;min-height:20px;height:20px;flex:none;appearance:auto;
 .ss.ac{background-color:var(--t0);color:var(--t0x);border-color:transparent}
 .ss.wa{background-color:var(--was);color:var(--wa);border-color:transparent}
 .ss.ok{background-color:var(--t2);color:var(--t2x);border-color:transparent}
+/* Packlisten-Eintrag: liest sich als Zeile, laesst sich aber direkt ueberschreiben */
+input.pki{flex:1;width:auto;min-width:0;min-height:38px;padding:7px 2px;border:0;border-radius:9px;background:none;
+ font-size:var(--f3);font-weight:600;box-shadow:none;text-overflow:ellipsis}
+input.pki:focus{background:var(--sunk);padding:7px 9px;box-shadow:0 0 0 2px var(--ac) inset}
+input.pki.dn{text-decoration:line-through;color:var(--mu)}
 
 /* ---------- Bausteine ---------- */
 a.call{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:7px 13px;border-radius:11px;
